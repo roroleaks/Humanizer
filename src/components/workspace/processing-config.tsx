@@ -87,7 +87,7 @@ export function ProcessingConfig({
           <Sparkles className="w-4 h-4 text-teal-accent" aria-hidden="true" />
           <span>Processing Configuration</span>
         </h3>
-        <p className="mt-1 text-xs text-neutral-gray">
+        <p className="mt-1 text-sm text-neutral-gray">
           Fine-tune academic refinement style and AI routing.
         </p>
       </div>
@@ -111,7 +111,7 @@ export function ProcessingConfig({
               </option>
             ))}
           </select>
-          <p className="mt-1 text-[11px] text-neutral-gray leading-normal">
+          <p className="mt-1 text-sm text-neutral-gray leading-normal">
             {STYLE_PROFILES.find((p) => p.value === styleProfile)?.desc}
           </p>
         </div>
@@ -134,7 +134,7 @@ export function ProcessingConfig({
               </option>
             ))}
           </select>
-          <p className="mt-1 text-[11px] text-neutral-gray leading-normal">
+          <p className="mt-1 text-sm text-neutral-gray leading-normal">
             {INTENSITY_LEVELS.find((lvl) => lvl.value === intensity)?.desc}
           </p>
         </div>
@@ -157,7 +157,7 @@ export function ProcessingConfig({
               </option>
             ))}
           </select>
-          <p className="mt-1 text-[11px] text-neutral-gray">
+          <p className="mt-1 text-sm text-neutral-gray">
             Primary model used for refinement. Transparent failover active if unavailable.
           </p>
         </div>
@@ -171,7 +171,7 @@ export function ProcessingConfig({
               <span className="font-medium text-neutral-textPrimary">Scientific English</span>
             </div>
             <div className="flex items-center gap-2" title="Scientific English is the primary language and cannot be disabled.">
-              <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+              <span className="px-2 py-0.5 rounded text-2xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap shrink-0">
                 LOCKED ON
               </span>
             </div>
@@ -184,7 +184,7 @@ export function ProcessingConfig({
               <span className="font-medium text-neutral-textPrimary">Integrity Safeguards</span>
             </div>
             <div className="flex items-center gap-2" title="Mandatory research protection. Preserves numbers, clinical endpoints, and citations without silent alteration.">
-              <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+              <span className="px-2 py-0.5 rounded text-2xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap shrink-0">
                 MANDATORY
               </span>
             </div>
@@ -222,7 +222,7 @@ export function ProcessingConfig({
             )}
           </button>
           {!isReadyToProcess && (
-            <p className="mt-2 text-center text-[11px] text-neutral-gray">
+            <p className="mt-2 text-center text-sm text-neutral-gray">
               Select or paste a manuscript to enable processing.
             </p>
           )}

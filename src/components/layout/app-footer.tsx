@@ -24,11 +24,11 @@ export function AppFooter() {
                 />
               </div>
               <span className="font-bold text-sm text-brand-navyPrimary">Humanizero</span>
-              <span className="bg-teal-50 border border-teal-200 text-teal-800 rounded-full px-2 py-0.5 text-[10px] font-semibold">
+              <span className="bg-teal-50 border border-teal-200 text-teal-800 rounded-full px-2 py-0.5 text-2xs font-semibold whitespace-nowrap shrink-0">
                 v1.0 Academic Intelligence
               </span>
             </div>
-            <p className="text-xs text-neutral-textSecondary italic">
+            <p className="text-sm text-neutral-textSecondary italic">
               Scientific Clarity. Natural Expression. Research Integrity. Deterministic Vancouver Reference Guard.
             </p>
           </div>
@@ -53,7 +53,7 @@ export function AppFooter() {
               <div className="text-xs font-bold text-slate-900 group-hover:text-teal-800 transition-colors">
                 Dr. Raouf Roshdy
               </div>
-              <div className="text-[11px] text-teal-700 font-medium">
+              <div className="text-xs text-teal-700 font-medium">
                 Lead Investigator & Creator
               </div>
             </div>
@@ -61,7 +61,7 @@ export function AppFooter() {
         </div>
 
         {/* Middle: Compliance, privacy and academic notes */}
-        <div className="pt-4 border-t border-slate-100 flex flex-col md:flex-row items-center justify-between gap-3 text-[11px] text-slate-500 text-center md:text-left">
+        <div className="pt-4 border-t border-slate-100 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-slate-500 text-center md:text-left">
           <p className="max-w-2xl leading-relaxed">
             Preserves numerical endpoints, statistical intervals (95% CI, p-values), dosages, and bibliographic citations with zero-hallucination integrity.
           </p>
@@ -87,7 +87,7 @@ export function AppFooter() {
         </div>
 
         {/* Bottom copyright line matching previous repos */}
-        <div className="text-center pt-2 text-[10px] text-slate-400">
+        <div className="text-center pt-2 text-2xs text-slate-400">
           Designed & Developed by Dr. Raouf Roshdy © 2024–{currentYear} • All Rights Reserved
         </div>
       </div>

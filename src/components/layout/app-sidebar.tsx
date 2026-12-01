@@ -67,7 +67,7 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
     <div className="flex flex-col h-full bg-brand-navyPrimary text-slate-200">
       {/* Top brand header for mobile drawer */}
       <div className="flex items-center justify-between p-4 md:hidden border-b border-brand-navyLight">
-        <span className="font-bold text-white text-sm">Scientific Humanizer</span>
+        <span className="font-bold text-white text-base">Humanizero</span>
         <button
           type="button"
           onClick={onClose}
@@ -80,7 +80,7 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
 
       {/* Navigation Links */}
       <nav aria-label="Main Navigation" className="flex-1 px-3 py-6 space-y-1 overflow-y-auto">
-        <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <div className="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
           Navigation
         </div>
         {NAV_ITEMS.map((item) => {
@@ -117,7 +117,7 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
           <ShieldCheck className="w-4 h-4 text-teal-accent flex-shrink-0" aria-hidden="true" />
           <span>Research Integrity</span>
         </div>
-        <p className="text-[11px] text-slate-400 leading-relaxed">
+        <p className="text-xs text-slate-400 leading-relaxed">
           Zero silent modifications to statistical results, clinical data, or citations.
         </p>
       </div>

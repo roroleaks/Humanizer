@@ -16,10 +16,10 @@ export function DiffOverlay({
 }: DiffOverlayProps) {
   return (
     <div className="p-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-xs text-neutral-textSecondary space-y-3">
-      <div className="text-[10px] uppercase font-bold text-slate-400">
+      <div className="text-2xs uppercase font-bold text-slate-400">
         Inline Word-Level Diff Overlay (Placeholder — Phase 6)
       </div>
-      <div className="space-y-1.5 font-mono text-[11px]">
+      <div className="space-y-1.5 font-mono text-xs">
         <div className="p-2 rounded bg-red-50 text-red-700 line-through">
           - {originalText}
         </div>

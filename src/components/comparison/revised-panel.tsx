@@ -27,7 +27,7 @@ export function RevisedPanel({
             Revised Manuscript
           </span>
         </div>
-        <span className="text-[11px] font-medium text-teal-800">
+        <span className="text-xs font-medium text-teal-800">
           Section: {sectionTitle}
         </span>
       </div>
@@ -36,7 +36,7 @@ export function RevisedPanel({
         {paragraphs.map((p) => (
           <div key={p.id} className="p-3 rounded-lg bg-teal-50/30 border border-teal-100">
             <p className="italic text-slate-600">{p.text}</p>
-            <div className="mt-2.5 flex items-center justify-between text-[10px] text-slate-400">
+            <div className="mt-2.5 flex items-center justify-between text-2xs text-slate-400">
               <span className="flex items-center gap-1 text-scientific-pass font-medium">
                 <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
                 Citations [1, 2] Verified

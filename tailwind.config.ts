@@ -77,8 +77,22 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ['Inter', 'Source Sans 3', 'system-ui', '-apple-system', 'sans-serif'],
-        mono: ['JetBrains Mono', 'SF Mono', 'monospace'],
+        sans: ['var(--font-inter)', 'Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        serif: ['var(--font-serif)', 'Source Serif 4', 'Georgia', 'Cambria', 'serif'],
+        mono: ['var(--font-mono)', 'JetBrains Mono', 'SF Mono', 'Consolas', 'monospace'],
+      },
+      // Readable type scale: the UI previously relied heavily on 10–12px text.
+      fontSize: {
+        '2xs': ['0.75rem', { lineHeight: '1rem' }],          // 12px – badges, micro labels
+        xs: ['0.8125rem', { lineHeight: '1.25rem' }],        // 13px – meta, captions
+        sm: ['0.9375rem', { lineHeight: '1.5rem' }],         // 15px – body copy
+        base: ['1rem', { lineHeight: '1.625rem' }],          // 16px
+        lg: ['1.1875rem', { lineHeight: '1.75rem' }],        // 19px – card titles
+        xl: ['1.375rem', { lineHeight: '1.875rem' }],        // 22px – section titles
+        '2xl': ['1.625rem', { lineHeight: '2.125rem' }],     // 26px
+        '3xl': ['2rem', { lineHeight: '2.5rem' }],           // 32px – page titles
+        '4xl': ['2.5rem', { lineHeight: '1.15' }],
+        '5xl': ['3rem', { lineHeight: '1.1' }],
       },
       boxShadow: {
         subtle: DESIGN_TOKENS.shadows.subtle,

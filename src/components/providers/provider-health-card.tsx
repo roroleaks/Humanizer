@@ -36,10 +36,10 @@ export function ProviderHealthCard({ provider, isPrimary }: ProviderHealthCardPr
               <Cpu className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <h4 className="text-sm font-bold text-brand-navyPrimary flex items-center gap-2">
+              <h4 className="text-base font-bold text-brand-navyPrimary flex items-center gap-2">
                 <span>{provider.displayName}</span>
                 {isPrimary && (
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200">
+                  <span className="px-2 py-0.5 rounded text-2xs font-bold bg-teal-50 text-teal-800 border border-teal-200 whitespace-nowrap shrink-0">
                     PRIMARY
                   </span>
                 )}
@@ -52,15 +52,15 @@ export function ProviderHealthCard({ provider, isPrimary }: ProviderHealthCardPr
 
           <div className="flex items-center gap-1.5">
             {isCircuitOpen ? (
-              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-red-100 text-red-800 border border-red-200">
+              <span className="px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider bg-red-100 text-red-800 border border-red-200 whitespace-nowrap shrink-0">
                 Circuit Open
               </span>
             ) : provider.configured ? (
-              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200">
+              <span className="px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap shrink-0">
                 Configured
               </span>
             ) : (
-              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600 border border-slate-200">
+              <span className="px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap shrink-0">
                 Not Configured
               </span>
             )}
@@ -70,7 +70,7 @@ export function ProviderHealthCard({ provider, isPrimary }: ProviderHealthCardPr
         {/* Configuration Notice if Missing Key */}
         {!provider.configured && (
           <div className="mt-3 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-neutral-gray">
-            No API key configured — add credentials to <code className="text-[11px] font-mono bg-white px-1 py-0.5 rounded border border-slate-200">.env.local</code> to enable.
+            No API key configured — add credentials to <code className="text-xs font-mono bg-white px-1 py-0.5 rounded border border-slate-200">.env.local</code> to enable.
           </div>
         )}
 
@@ -83,7 +83,7 @@ export function ProviderHealthCard({ provider, isPrimary }: ProviderHealthCardPr
 
         <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 gap-3 text-xs">
           <div className="space-y-1">
-            <span className="text-[11px] text-neutral-gray block">Health Status</span>
+            <span className="text-xs text-neutral-gray block">Health Status</span>
             <div className="flex items-center gap-1.5 font-medium">
               {isHealthy ? (
                 <>
@@ -105,7 +105,7 @@ export function ProviderHealthCard({ provider, isPrimary }: ProviderHealthCardPr
           </div>
 
           <div className="space-y-1">
-            <span className="text-[11px] text-neutral-gray block">Roundtrip Latency</span>
+            <span className="text-xs text-neutral-gray block">Roundtrip Latency</span>
             <div className="flex items-center gap-1.5 font-medium text-slate-700">
               <Activity className="w-3.5 h-3.5 text-teal-accent" aria-hidden="true" />
               <span>{provider.health?.latencyMs !== undefined ? `${provider.health.latencyMs} ms` : '-- ms'}</span>
@@ -114,7 +114,7 @@ export function ProviderHealthCard({ provider, isPrimary }: ProviderHealthCardPr
         </div>
 
         {provider.health?.notes && (
-          <p className="mt-2 text-[11px] text-neutral-gray font-mono truncate" title={provider.health.notes}>
+          <p className="mt-2 text-xs text-neutral-gray font-mono truncate" title={provider.health.notes}>
             {provider.health.notes}
           </p>
         )}
@@ -135,7 +135,7 @@ export function ProviderHealthCard({ provider, isPrimary }: ProviderHealthCardPr
           <span />
         )}
 
-        <div className="flex items-center gap-1 text-[11px] text-slate-400">
+        <div className="flex items-center gap-1 text-xs text-slate-400">
           <Clock className="w-3 h-3" aria-hidden="true" />
           <span>
             {provider.health?.lastCheckedAt

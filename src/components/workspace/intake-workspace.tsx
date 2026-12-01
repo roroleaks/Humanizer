@@ -151,8 +151,8 @@ function IntakeWorkspaceContent({ defaultWordDensity = 500 }: IntakeWorkspaceCon
           >
             <XCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" aria-hidden="true" />
             <div className="flex-1">
-              <h4 className="text-sm font-bold text-red-900">{errorMessage.title}</h4>
-              <p className="mt-1 text-xs text-red-700 leading-relaxed">{errorMessage.detail}</p>
+              <h4 className="text-base font-bold text-red-900">{errorMessage.title}</h4>
+              <p className="mt-1 text-sm text-red-700 leading-relaxed">{errorMessage.detail}</p>
             </div>
             <button
               type="button"

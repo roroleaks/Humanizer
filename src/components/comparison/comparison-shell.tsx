@@ -16,12 +16,12 @@ export function ComparisonShell() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-bold text-brand-navyPrimary">
+            <h3 className="text-base font-bold text-brand-navyPrimary">
               Dual-Panel Comparison & Export Reviewer
             </h3>
             <FeatureStatus phase={6} label="Comparison Engine — Phase 6" />
           </div>
-          <p className="mt-1 text-xs text-neutral-gray">
+          <p className="mt-1 text-sm text-neutral-gray">
             Side-by-side synchronized paragraph diff viewer with inline integrity discrepancy markers.
           </p>
         </div>
@@ -35,13 +35,13 @@ export function ComparisonShell() {
       <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-white border border-surface-borderSubtle rounded-xl shadow-subtle">
         {/* Left: Section Navigator */}
         <div className="flex items-center gap-2">
-          <label htmlFor="section-select-stub" className="text-xs font-semibold text-neutral-gray">
+          <label htmlFor="section-select-stub" className="text-sm font-semibold text-neutral-gray">
             Section:
           </label>
           <select
             id="section-select-stub"
             disabled
-            className="px-2.5 py-1.5 text-xs bg-slate-100 border border-slate-200 rounded-lg text-slate-500 cursor-not-allowed"
+            className="px-2.5 py-1.5 text-sm bg-slate-100 border border-slate-200 rounded-lg text-slate-500 cursor-not-allowed"
           >
             <option>Introduction (1 paragraph)</option>
           </select>

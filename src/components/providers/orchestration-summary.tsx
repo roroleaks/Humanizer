@@ -22,7 +22,7 @@ export function OrchestrationSummary({
             <RefreshCw className="w-4 h-4 text-teal-accent" aria-hidden="true" />
             <span>AI Orchestration & Failover Pipeline</span>
           </h3>
-          <p className="mt-1 text-xs text-neutral-gray">
+          <p className="mt-1 text-sm text-neutral-gray">
             Automated resilience routing with timeout limits and exponential backoff retry.
           </p>
         </div>
@@ -40,7 +40,7 @@ export function OrchestrationSummary({
           <div className="flex items-center gap-2 p-3 rounded-lg bg-teal-50 border border-teal-200">
             <span className="w-2.5 h-2.5 rounded-full bg-teal-accent" aria-hidden="true" />
             <div>
-              <span className="text-[10px] font-bold text-teal-800 uppercase block">Primary Endpoint</span>
+              <span className="text-2xs font-bold text-teal-800 uppercase block">Primary Endpoint</span>
               <span className="font-semibold text-brand-navyPrimary capitalize">{primaryProvider}</span>
             </div>
           </div>
@@ -53,7 +53,7 @@ export function OrchestrationSummary({
               <div className="flex items-center gap-2 p-3 rounded-lg bg-white border border-slate-200">
                 <span className="w-2.5 h-2.5 rounded-full bg-slate-400" aria-hidden="true" />
                 <div>
-                  <span className="text-[10px] font-bold text-slate-500 uppercase block">Fallback {idx + 1}</span>
+                  <span className="text-2xs font-bold text-slate-500 uppercase block">Fallback {idx + 1}</span>
                   <span className="font-semibold text-brand-navyPrimary capitalize">{fb}</span>
                 </div>
               </div>
@@ -65,7 +65,7 @@ export function OrchestrationSummary({
         </div>
       </div>
 
-      <div className="text-[11px] text-neutral-gray leading-relaxed">
+      <div className="text-sm text-neutral-gray leading-relaxed">
         If the primary provider fails, times out (60,000 ms), or encounters HTTP 429 rate limits after 3 retries, requests automatically cascade to the configured fallback providers without altering instructions or context.
       </div>
     </div>

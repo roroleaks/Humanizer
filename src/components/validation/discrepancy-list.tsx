@@ -23,20 +23,20 @@ export function DiscrepancyList({ discrepancies = [] }: DiscrepancyListProps) {
     switch (severity) {
       case 'FAIL':
         return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-800 border border-red-200">
+          <span className="px-2 py-0.5 rounded text-2xs font-bold bg-red-100 text-red-800 border border-red-200 whitespace-nowrap shrink-0">
             FAIL
           </span>
         );
       case 'WARNING':
         return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+          <span className="px-2 py-0.5 rounded text-2xs font-bold bg-amber-100 text-amber-800 border border-amber-200 whitespace-nowrap shrink-0">
             WARNING
           </span>
         );
       case 'INFO':
       default:
         return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
+          <span className="px-2 py-0.5 rounded text-2xs font-bold bg-blue-100 text-blue-800 border border-blue-200 whitespace-nowrap shrink-0">
             INFO
           </span>
         );
@@ -62,13 +62,13 @@ export function DiscrepancyList({ discrepancies = [] }: DiscrepancyListProps) {
             {getSeverityBadge(d.severity)}
           </div>
 
-          <div className="grid grid-cols-2 gap-2 font-mono text-[11px] pt-1 border-t border-slate-100">
+          <div className="grid grid-cols-2 gap-2 font-mono text-xs pt-1 border-t border-slate-100">
             <div className="p-1.5 rounded bg-slate-50 text-slate-700">
-              <span className="text-[10px] font-sans text-slate-400 block">Original</span>
+              <span className="text-2xs font-sans text-slate-400 block">Original</span>
               {d.originalValue}
             </div>
             <div className="p-1.5 rounded bg-slate-50 text-slate-700">
-              <span className="text-[10px] font-sans text-slate-400 block">Revised</span>
+              <span className="text-2xs font-sans text-slate-400 block">Revised</span>
               {d.revisedValue}
             </div>
           </div>

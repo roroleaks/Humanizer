@@ -36,7 +36,7 @@ export function ValidationReportCard({ report, className }: ValidationReportCard
               Scientific Integrity Validation Report
             </h3>
           </div>
-          <p className="mt-1 text-xs text-neutral-gray">
+          <p className="mt-1 text-sm text-neutral-gray">
             Generated at {new Date(report.generatedAt).toLocaleString()}
           </p>
         </div>
@@ -61,7 +61,7 @@ export function ValidationReportCard({ report, className }: ValidationReportCard
         <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-textSecondary mb-2 flex items-center justify-between">
           <span>Detected Discrepancies ({report.discrepancies.length})</span>
           {report.discrepancies.length > 0 && (
-            <span className="text-[11px] font-normal text-amber-700">Review required before final approval</span>
+            <span className="text-xs font-normal text-amber-700">Review required before final approval</span>
           )}
         </h4>
         <DiscrepancyList discrepancies={report.discrepancies} />

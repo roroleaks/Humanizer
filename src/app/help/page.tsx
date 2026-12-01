@@ -152,7 +152,7 @@ export default function HelpPage() {
 
               <div className="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-brand-navyPrimary">What happens during refinement</h3>
-                <ul className="list-disc list-inside space-y-1 text-xs text-neutral-textSecondary pl-1">
+                <ul className="list-disc list-inside space-y-1 text-sm text-neutral-textSecondary pl-1">
                   <li>The full manuscript text is sent to the selected AI provider via secure API connections.</li>
                   <li>The provider&apos;s commercial data-retention policy applies to the text while it is processed by them.</li>
                   <li>Refined text is stored on this server alongside the original; the original manuscript remains strictly immutable and is never modified.</li>
@@ -249,21 +249,21 @@ export default function HelpPage() {
             <div className="space-y-3 text-sm text-neutral-textSecondary">
               <div className="p-4 rounded-xl bg-white border border-surface-borderSubtle">
                 <h3 className="font-bold text-brand-navyPrimary">Does Scientific Humanizer bypass AI detectors?</h3>
-                <p className="mt-1 text-xs text-neutral-gray leading-relaxed">
+                <p className="mt-1 text-sm text-neutral-gray leading-relaxed">
                   No. Scientific Humanizer explicitly rejects adversarial evasion techniques. Its objective is authentic academic clarity, natural sentence construction, and impeccable research integrity.
                 </p>
               </div>
 
               <div className="p-4 rounded-xl bg-white border border-surface-borderSubtle">
                 <h3 className="font-bold text-brand-navyPrimary">Can I process papers longer than 15 pages?</h3>
-                <p className="mt-1 text-xs text-neutral-gray leading-relaxed">
+                <p className="mt-1 text-sm text-neutral-gray leading-relaxed">
                   The initial release enforces a strict 15-page limit per submission to guarantee deep context retention and prevent LLM attention drift. Longer monographs can be processed section-by-section.
                 </p>
               </div>
 
               <div className="p-4 rounded-xl bg-white border border-surface-borderSubtle">
                 <h3 className="font-bold text-brand-navyPrimary">What output formats can I download?</h3>
-                <p className="mt-1 text-xs text-neutral-gray leading-relaxed">
+                <p className="mt-1 text-sm text-neutral-gray leading-relaxed">
                   The primary export format is Microsoft Word (.docx), fully styled with preserved headings, reference lists, tables, and figure captions ready for journal submission.
                 </p>
               </div>

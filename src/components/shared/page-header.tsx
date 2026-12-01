@@ -32,7 +32,7 @@ export function PageHeader({ title, subtitle, chips, actions, className }: PageH
             )}
           </div>
           {subtitle && (
-            <p className="mt-1.5 text-sm text-neutral-gray max-w-3xl">
+            <p className="mt-2 text-base text-neutral-textSecondary max-w-3xl">
               {subtitle}
             </p>
           )}

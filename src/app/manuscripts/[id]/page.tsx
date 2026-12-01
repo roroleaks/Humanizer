@@ -401,7 +401,7 @@ export default function ManuscriptDetailPage({
 
   function renderTable(tableData: TableData) {
     if (!tableData.cells || tableData.cells.length === 0) {
-      return <p className="text-xs text-neutral-gray italic">No table cells available.</p>;
+      return <p className="text-sm text-neutral-gray italic">No table cells available.</p>;
     }
 
     const headerRows = tableData.cells.filter((row) => row.some((cell) => cell.headerScope !== null));
@@ -475,7 +475,7 @@ export default function ManuscriptDetailPage({
       <div className="max-w-lg mx-auto my-12 p-8 bg-white rounded-2xl border border-red-200 text-center space-y-4">
         <ShieldAlert className="w-10 h-10 text-red-500 mx-auto" />
         <h2 className="text-lg font-bold text-brand-navyPrimary">Manuscript Not Found</h2>
-        <p className="text-xs text-neutral-textSecondary">{loadError || 'The requested manuscript does not exist.'}</p>
+        <p className="text-sm text-neutral-textSecondary">{loadError || 'The requested manuscript does not exist.'}</p>
         <Link
           href="/manuscripts"
           className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg bg-teal-accent text-white hover:bg-teal-hover"
@@ -507,7 +507,7 @@ export default function ManuscriptDetailPage({
               <span className="p-2 rounded-xl bg-slate-100 border border-slate-200" title={manuscript.sourceType.toUpperCase()}>
                 {renderSourceIcon(manuscript.sourceType)}
               </span>
-              <h1 className="text-xl font-bold text-brand-navyPrimary tracking-tight">
+              <h1 className="text-2xl font-bold text-brand-navyPrimary tracking-tight">
                 {manuscript.title}
               </h1>
             </div>
@@ -523,7 +523,7 @@ export default function ManuscriptDetailPage({
               <span>•</span>
               <span>
                 <strong>{manuscript.pageCount}</strong> {manuscript.pageCount === 1 ? 'page' : 'pages'}
-                <span className="text-[10px] text-neutral-gray ml-1">({manuscript.pageCountConfidence})</span>
+                <span className="text-2xs text-neutral-gray ml-1">({manuscript.pageCountConfidence})</span>
               </span>
               <span>•</span>
               <span><strong>{manuscript.wordCount.toLocaleString()}</strong> words</span>
@@ -532,7 +532,7 @@ export default function ManuscriptDetailPage({
               {manuscript.refinementConsentAt && (
                 <>
                   <span>•</span>
-                  <span className="flex items-center gap-1 text-[11px] text-emerald-700">
+                  <span className="flex items-center gap-1 text-xs text-emerald-700">
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                     <span>Consent Granted</span>
                   </span>
@@ -615,7 +615,7 @@ export default function ManuscriptDetailPage({
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-teal-500/20 text-teal-300 border border-teal-400/40">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-teal-500/20 text-teal-300 border border-teal-400/40 whitespace-nowrap shrink-0">
                   <CheckCheck className="w-4 h-4 text-teal-300" />
                   <span>Refinement Complete & Validated</span>
                 </span>
@@ -626,7 +626,7 @@ export default function ManuscriptDetailPage({
               <h2 className="text-xl md:text-2xl font-extrabold tracking-tight text-white">
                 Publication-Ready Scientific Manuscript Available
               </h2>
-              <p className="text-xs md:text-sm text-slate-300 max-w-2xl leading-relaxed">
+              <p className="text-sm md:text-sm text-slate-300 max-w-2xl leading-relaxed">
                 Refined into natural academic English while preserving every clinical metric, P-value, table cell, and citation.
               </p>
               <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-300">
@@ -714,21 +714,21 @@ export default function ManuscriptDetailPage({
           {/* Active Chunk Streaming Viewer */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-gray">
+              <span className="text-xs font-bold uppercase tracking-wider text-neutral-gray">
                 Original Manuscript Chunk #{currentChunkIndex + 1}
               </span>
-              <p className="text-xs text-slate-700 leading-relaxed font-serif">
+              <p className="text-sm text-slate-700 leading-relaxed font-serif">
                 {sections[currentChunkIndex]?.content || 'Parsing chunk text...'}
               </p>
             </div>
             <div className="p-4 bg-teal-50/30 border border-teal-200 rounded-xl space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-teal-800">
+                <span className="text-xs font-bold uppercase tracking-wider text-teal-800">
                   AI Refinement Output (Streaming)
                 </span>
-                <span className="text-[10px] font-mono text-teal-600">Live</span>
+                <span className="text-2xs font-mono text-teal-600">Live</span>
               </div>
-              <p className="text-xs text-slate-900 leading-relaxed font-serif">
+              <p className="text-sm text-slate-900 leading-relaxed font-serif">
                 {streamingDelta ? (
                   <>
                     {streamingDelta}
@@ -753,16 +753,16 @@ export default function ManuscriptDetailPage({
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                       <span className="font-semibold text-slate-800">Chunk #{i + 1}</span>
-                      <span className="text-neutral-gray text-[11px] truncate max-w-md">
+                      <span className="text-neutral-gray text-xs truncate max-w-md">
                         {c.refinedText.slice(0, 100)}...
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 capitalize">
+                      <span className="px-2 py-0.5 rounded text-2xs font-semibold bg-slate-100 text-slate-700 capitalize whitespace-nowrap shrink-0">
                         {c.changeLevel} change
                       </span>
                       {c.flags.length > 0 && (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                        <span className="px-2 py-0.5 rounded text-2xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap shrink-0">
                           {c.flags.length} flag{c.flags.length > 1 ? 's' : ''}
                         </span>
                       )}
@@ -828,7 +828,7 @@ export default function ManuscriptDetailPage({
                     <span className="text-xs font-bold uppercase tracking-wider text-neutral-textSecondary">
                       Section Tree
                     </span>
-                    <span className="text-[11px] text-neutral-gray font-medium">
+                    <span className="text-xs text-neutral-gray font-medium">
                       {sections.filter(s => s.title.toLowerCase().includes(sectionSearch.toLowerCase()) || s.content.toLowerCase().includes(sectionSearch.toLowerCase())).length} of {sections.length}
                     </span>
                   </div>
@@ -876,7 +876,7 @@ export default function ManuscriptDetailPage({
                               : 'hover:bg-slate-50 text-neutral-textPrimary border border-transparent'
                           }`}
                         >
-                          <span className={`text-[10px] font-mono mt-0.5 px-1.5 py-0.5 rounded ${
+                          <span className={`text-2xs font-mono mt-0.5 px-1.5 py-0.5 rounded ${
                             isSelected ? 'bg-teal-200/80 text-teal-900 font-bold' : 'bg-slate-100 text-neutral-gray'
                           }`}>
                             {(originalIndex + 1).toString().padStart(2, '0')}
@@ -886,13 +886,13 @@ export default function ManuscriptDetailPage({
                               {isTable && <TableIcon className="w-3.5 h-3.5 text-teal-accent shrink-0" />}
                               <span className="truncate">{section.title}</span>
                             </div>
-                            <div className="flex items-center gap-2 mt-1 text-[10px] text-neutral-gray">
+                            <div className="flex items-center gap-2 mt-1 text-2xs text-neutral-gray">
                               <span className="capitalize px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200">
                                 {section.type}
                               </span>
                               <span>{countWords(section.content)} words</span>
                               {refinementResult && (
-                                <span className="ml-auto px-1.5 py-0.5 rounded font-bold text-[9px] bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                <span className="ml-auto px-1.5 py-0.5 rounded font-bold text-2xs bg-emerald-100 text-emerald-800 border border-emerald-200 whitespace-nowrap shrink-0">
                                   Refined
                                 </span>
                               )}
@@ -932,7 +932,7 @@ export default function ManuscriptDetailPage({
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-700 border border-slate-200">
+                                <span className="px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap shrink-0">
                                   {selectedSection.type}
                                 </span>
                                 <span className="text-xs text-neutral-gray font-mono">
@@ -1036,7 +1036,7 @@ export default function ManuscriptDetailPage({
                                   <span>→</span>
                                   <span>Refined: <strong>{refWords}</strong> words</span>
                                 </div>
-                                <span className={`px-2 py-0.5 rounded font-mono text-[11px] font-semibold ${
+                                <span className={`px-2 py-0.5 rounded font-mono text-xs font-semibold ${
                                   wordDelta < 0
                                     ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                     : wordDelta > 0
@@ -1057,10 +1057,10 @@ export default function ManuscriptDetailPage({
                                   {/* Left Panel: Original Draft */}
                                   <div className="space-y-2">
                                     <div className="flex items-center justify-between text-xs pb-1 border-b border-slate-200">
-                                      <span className="font-bold text-slate-700 uppercase tracking-wider text-[11px]">
+                                      <span className="font-bold text-slate-700 uppercase tracking-wider text-xs">
                                         Original Manuscript Draft
                                       </span>
-                                      <span className="text-neutral-gray text-[10px] font-mono">{origWords} words</span>
+                                      <span className="text-neutral-gray text-2xs font-mono">{origWords} words</span>
                                     </div>
                                     <div className="p-4 bg-slate-50/80 border border-slate-200 rounded-xl font-serif text-slate-700 text-sm leading-relaxed whitespace-pre-wrap max-h-[480px] overflow-y-auto">
                                       {selectedSection.content}
@@ -1072,11 +1072,11 @@ export default function ManuscriptDetailPage({
                                     <div className="flex items-center justify-between text-xs pb-1 border-b border-teal-200">
                                       <div className="flex items-center gap-1.5">
                                         <Sparkles className="w-3.5 h-3.5 text-teal-600" />
-                                        <span className="font-bold text-teal-900 uppercase tracking-wider text-[11px]">
+                                        <span className="font-bold text-teal-900 uppercase tracking-wider text-xs">
                                           Refined Academic Prose
                                         </span>
                                       </div>
-                                      <span className="text-teal-700 text-[10px] font-mono">{refWords} words</span>
+                                      <span className="text-teal-700 text-2xs font-mono">{refWords} words</span>
                                     </div>
                                     <div className="p-4 bg-teal-50/20 border border-teal-200 rounded-xl font-serif text-slate-900 text-sm leading-relaxed whitespace-pre-wrap shadow-xs max-h-[480px] overflow-y-auto">
                                       {refinedSectionText}
@@ -1091,11 +1091,11 @@ export default function ManuscriptDetailPage({
                                   <div className="flex items-center justify-between text-xs pb-1 border-b border-teal-200">
                                     <div className="flex items-center gap-1.5">
                                       <Sparkles className="w-3.5 h-3.5 text-teal-600" />
-                                      <span className="font-bold text-teal-900 uppercase tracking-wider text-[11px]">
+                                      <span className="font-bold text-teal-900 uppercase tracking-wider text-xs">
                                         Refined Academic Prose (Focus View)
                                       </span>
                                     </div>
-                                    <span className="text-teal-700 text-[10px] font-mono">
+                                    <span className="text-teal-700 text-2xs font-mono">
                                       Refined via {refinementResult.providerName.toUpperCase()} ({refinementResult.modelUsed})
                                     </span>
                                   </div>
@@ -1109,10 +1109,10 @@ export default function ManuscriptDetailPage({
                               {viewMode === 'original' && (
                                 <div className="space-y-2">
                                   <div className="flex items-center justify-between text-xs pb-1 border-b border-slate-200">
-                                    <span className="font-bold text-slate-700 uppercase tracking-wider text-[11px]">
+                                    <span className="font-bold text-slate-700 uppercase tracking-wider text-xs">
                                       Original Unrefined Draft
                                     </span>
-                                    <span className="text-neutral-gray text-[10px] font-mono">{origWords} words</span>
+                                    <span className="text-neutral-gray text-2xs font-mono">{origWords} words</span>
                                   </div>
                                   <div className="p-6 bg-slate-50/80 border border-slate-200 rounded-xl font-serif text-slate-700 text-base leading-relaxed whitespace-pre-wrap max-h-[520px] overflow-y-auto">
                                     {selectedSection.content}
@@ -1141,7 +1141,7 @@ export default function ManuscriptDetailPage({
                             <span className="truncate max-w-[140px] sm:max-w-xs">{prevSection ? prevSection.title : 'Previous'}</span>
                           </button>
 
-                          <span className="text-neutral-gray text-[11px] font-mono">
+                          <span className="text-neutral-gray text-xs font-mono">
                             Section {currentIdx + 1} of {sections.length}
                           </span>
 
@@ -1171,7 +1171,7 @@ export default function ManuscriptDetailPage({
             <div className="bg-white rounded-2xl border border-surface-borderSubtle p-6 shadow-subtle space-y-4">
               <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
                 <Info className="w-4 h-4 text-teal-accent" />
-                <h3 className="text-sm font-bold text-brand-navyPrimary">
+                <h3 className="text-base font-bold text-brand-navyPrimary">
                   Operational Processing Audit Log
                 </h3>
                 <span className="text-xs text-neutral-gray ml-auto">
@@ -1180,7 +1180,7 @@ export default function ManuscriptDetailPage({
               </div>
 
               {events.length === 0 ? (
-                <p className="text-xs text-neutral-gray italic py-4">No events logged yet.</p>
+                <p className="text-sm text-neutral-gray italic py-4">No events logged yet.</p>
               ) : (
                 <div className="space-y-3">
                   {events.map((evt) => {
@@ -1197,7 +1197,7 @@ export default function ManuscriptDetailPage({
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
                             <span
-                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                              className={`px-1.5 py-0.5 rounded text-2xs font-bold uppercase tracking-wider ${
                                 isError
                                   ? 'bg-red-100 text-red-800 border border-red-200'
                                   : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
@@ -1205,13 +1205,13 @@ export default function ManuscriptDetailPage({
                             >
                               {evt.eventType}
                             </span>
-                            <span className="font-mono text-[10px] text-neutral-gray">
+                            <span className="font-mono text-2xs text-neutral-gray">
                               {new Date(evt.createdAt).toLocaleString()}
                             </span>
                           </div>
                           <p className="font-mono text-xs">{evt.detail}</p>
                         </div>
-                        <span className="text-[10px] font-semibold uppercase text-neutral-gray">
+                        <span className="text-2xs font-semibold uppercase text-neutral-gray">
                           {evt.eventSeverity}
                         </span>
                       </div>
@@ -1226,7 +1226,7 @@ export default function ManuscriptDetailPage({
             <div className="bg-white rounded-2xl border border-surface-borderSubtle p-6 shadow-subtle space-y-4">
               <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
                 <AlertTriangle className="w-4 h-4 text-amber-500" />
-                <h3 className="text-sm font-bold text-brand-navyPrimary">
+                <h3 className="text-base font-bold text-brand-navyPrimary">
                   Refinement Flags & Cautionary Notices ({allFlags.length})
                 </h3>
               </div>
@@ -1238,10 +1238,10 @@ export default function ManuscriptDetailPage({
                     className="p-4 rounded-xl border border-amber-200 bg-amber-50/60 text-xs text-amber-950 space-y-1"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-200 text-amber-900">
+                      <span className="px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider bg-amber-200 text-amber-900 whitespace-nowrap shrink-0">
                         {flag.type.replace('_', ' ')}
                       </span>
-                      <span className="text-[10px] text-neutral-gray">
+                      <span className="text-2xs text-neutral-gray">
                         Section: {flag.location.sectionId}
                       </span>
                     </div>
@@ -1274,7 +1274,7 @@ export default function ManuscriptDetailPage({
               </button>
             </div>
 
-            <div className="space-y-3 text-xs text-slate-700 leading-relaxed">
+            <div className="space-y-3 text-sm text-slate-700 leading-relaxed">
               <p>
                 You are about to initiate academic refinement for:
                 <strong className="block mt-1 text-slate-900 font-semibold">{manuscript.title}</strong>
@@ -1299,7 +1299,7 @@ export default function ManuscriptDetailPage({
                 href={PROVIDER_OPTIONS.find((p) => p.value === refineProvider)?.privacyUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-teal-accent hover:text-teal-hover font-semibold text-[11px]"
+                className="inline-flex items-center gap-1 text-teal-accent hover:text-teal-hover font-semibold text-xs"
               >
                 <span>Read {refineProvider} enterprise data-retention policy</span>
                 <ExternalLink className="w-3 h-3" />
@@ -1401,7 +1401,7 @@ export default function ManuscriptDetailPage({
                       </option>
                     ))}
                   </select>
-                  <p className="mt-1 text-[11px] text-neutral-gray">
+                  <p className="mt-1 text-sm text-neutral-gray">
                     {INTENSITY_OPTIONS.find((lvl) => lvl.value === refineIntensity)?.desc}
                   </p>
                 </div>

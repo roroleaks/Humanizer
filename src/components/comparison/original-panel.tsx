@@ -27,7 +27,7 @@ export function OriginalPanel({
         <span className="text-xs font-bold uppercase tracking-wider text-brand-navyPrimary">
           Original Manuscript
         </span>
-        <span className="text-[11px] font-medium text-slate-500">
+        <span className="text-xs font-medium text-slate-500">
           Section: {sectionTitle}
         </span>
       </div>
@@ -36,7 +36,7 @@ export function OriginalPanel({
         {paragraphs.map((p) => (
           <div key={p.id} className="p-3 rounded-lg bg-slate-50/60 border border-slate-100">
             <p className="italic text-slate-500">{p.text}</p>
-            <div className="mt-2 text-[10px] text-slate-400 uppercase tracking-wider">
+            <div className="mt-2 text-2xs text-slate-400 uppercase tracking-wider">
               [Placeholder Original Text — Phase 6 will display ingested manuscript paragraphs]
             </div>
           </div>

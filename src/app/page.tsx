@@ -59,7 +59,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-10">
       {/* 1. Hero Section */}
-      <section className="p-8 md:p-10 rounded-3xl bg-brand-navyDark text-white border border-brand-navyLight/50 shadow-elevated relative overflow-hidden">
+      <section className="p-6 sm:p-8 md:p-10 rounded-2xl md:rounded-3xl bg-brand-navyDark text-white border border-brand-navyLight/50 shadow-elevated relative overflow-hidden">
         <div className="absolute right-0 top-0 w-96 h-96 bg-teal-accent/10 rounded-full blur-3xl pointer-events-none" />
         <div className="max-w-3xl space-y-4 relative z-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-teal-accent/20 text-teal-light border border-teal-accent/40">
@@ -67,24 +67,24 @@ export default function DashboardPage() {
             <span>Academic Writing Intelligence Platform</span>
           </div>
 
-          <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-white leading-tight">
+          <h1 className="text-[1.75rem] sm:text-3xl md:text-[2.75rem] md:leading-[1.15] font-extrabold tracking-tight text-white leading-tight">
             Scientific Clarity. Natural Expression. Research Integrity.
           </h1>
 
-          <p className="text-sm md:text-base text-slate-300 leading-relaxed max-w-2xl">
+          <p className="text-base md:text-lg text-slate-300 leading-relaxed max-w-2xl">
             Refine scientific manuscripts into fluent, publication-quality English while preserving every numerical value, clinical finding, statistical qualifier, and citation.
           </p>
 
           <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-slate-300">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 whitespace-nowrap shrink-0">
               <ShieldCheck className="w-3.5 h-3.5 text-teal-400" />
               <span>Vancouver & ICMJE Compliant</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 whitespace-nowrap shrink-0">
               <Scale className="w-3.5 h-3.5 text-emerald-400" />
               <span>Deterministic Number Guard</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 whitespace-nowrap shrink-0">
               <Download className="w-3.5 h-3.5 text-teal-300" />
               <span>Publication-Grade DOCX</span>
             </span>
@@ -116,11 +116,11 @@ export default function DashboardPage() {
             <h2 className="text-xl font-bold text-brand-navyPrimary">
               Four Ingestion Channels
             </h2>
-            <p className="text-xs text-neutral-gray mt-0.5">
+            <p className="text-sm text-neutral-gray mt-0.5">
               Select your preferred submission modality (up to 15 pages).
             </p>
           </div>
-          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-neutral-textSecondary">
+          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-neutral-textSecondary whitespace-nowrap shrink-0">
             Max 15 Pages
           </span>
         </div>
@@ -137,10 +137,10 @@ export default function DashboardPage() {
                   <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-accent flex items-center justify-center mb-4 group-hover:bg-teal-accent group-hover:text-white transition-colors">
                     <Icon className="w-5 h-5" aria-hidden="true" />
                   </div>
-                  <h3 className="text-sm font-bold text-brand-navyPrimary">
+                  <h3 className="text-base font-bold text-brand-navyPrimary">
                     {shortcut.title}
                   </h3>
-                  <p className="mt-1 text-xs text-neutral-gray leading-relaxed">
+                  <p className="mt-1 text-sm text-neutral-gray leading-relaxed">
                     {shortcut.desc}
                   </p>
                 </div>
@@ -166,12 +166,12 @@ export default function DashboardPage() {
           <h2 className="text-lg font-bold text-brand-navyPrimary">
             End-to-End Scientific Humanization Pipeline
           </h2>
-          <p className="text-xs text-neutral-gray mt-0.5">
+          <p className="text-sm text-neutral-gray mt-0.5">
             Deterministic five-stage architecture safeguarding scholarly integrity.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
           {WORKFLOW_STEPS.map((s, idx) => {
             const StepIcon = s.icon;
             return (
@@ -183,10 +183,10 @@ export default function DashboardPage() {
                   <span>STEP {s.step}</span>
                   <StepIcon className="w-4 h-4 text-teal-accent" aria-hidden="true" />
                 </div>
-                <h3 className="text-xs font-bold text-brand-navyPrimary">
+                <h3 className="text-sm font-bold text-brand-navyPrimary">
                   {s.title}
                 </h3>
-                <p className="mt-1 text-[11px] text-neutral-gray leading-normal">
+                <p className="mt-1 text-sm text-neutral-gray leading-normal">
                   {s.desc}
                 </p>
               </div>
@@ -242,14 +242,14 @@ export default function DashboardPage() {
               </span>
             </div>
 
-            <p className="text-xs text-neutral-textSecondary leading-relaxed">
+            <p className="text-sm text-neutral-textSecondary leading-relaxed">
               Before refinement begins, an immutable inventory catalogs all empirical findings. The system enforces a strict <strong>No Silent Approval</strong> rule:
             </p>
 
-            <ul className="space-y-2 text-xs text-neutral-textSecondary">
+            <ul className="space-y-2 text-sm text-neutral-textSecondary">
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-scientific-pass flex-shrink-0 mt-0.5" aria-hidden="true" />
-                <span><strong>Numerical & Statistical Precision:</strong> P-values, 95% CIs, hazard ratios, and sample sizes ($N$) cannot be altered.</span>
+                <span><strong>Numerical & Statistical Precision:</strong> P-values, 95% CIs, hazard ratios, and sample sizes (N) cannot be altered.</span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-scientific-pass flex-shrink-0 mt-0.5" aria-hidden="true" />

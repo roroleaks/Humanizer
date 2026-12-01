@@ -88,7 +88,7 @@ export function TextPaste({ onTextChange, wordDensity = 500 }: TextPasteProps) {
           </span>
         </div>
 
-        <div className="text-[11px] text-slate-400">
+        <div className="text-xs text-slate-400">
           Max limit: 15 pages
         </div>
       </div>

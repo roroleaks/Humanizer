@@ -150,7 +150,7 @@ export function DocxUpload({ onFileChange, wordDensity = 500 }: DocxUploadProps)
           <p className="text-base font-semibold text-brand-navyPrimary">
             Click to upload or drag & drop Microsoft Word (.docx)
           </p>
-          <p className="mt-1 text-xs text-neutral-gray max-w-sm">
+          <p className="mt-1 text-sm text-neutral-gray max-w-sm">
             Preserves headings, tables, references, and formatting. Maximum file size: 25 MB.
           </p>
           <span className="mt-4 px-3 py-1.5 text-xs font-medium rounded-md bg-slate-100 text-neutral-textSecondary">
@@ -166,7 +166,7 @@ export function DocxUpload({ onFileChange, wordDensity = 500 }: DocxUploadProps)
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h4 className="text-sm font-bold text-brand-navyPrimary truncate max-w-md">
+                  <h4 className="text-base font-bold text-brand-navyPrimary truncate max-w-md">
                     {fileInfo.name}
                   </h4>
                   <CheckCircle2 className="w-4 h-4 text-scientific-pass flex-shrink-0" aria-hidden="true" />

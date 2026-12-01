@@ -122,7 +122,7 @@ export function UrlImport({ onUrlChange }: UrlImportProps) {
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
-          <p className="text-xs text-neutral-gray">
+          <p className="text-sm text-neutral-gray">
             Supports open-access research articles, preprints (bioRxiv, medRxiv, arXiv), and public HTML papers.
           </p>
         </form>
@@ -135,12 +135,12 @@ export function UrlImport({ onUrlChange }: UrlImportProps) {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h4 className="text-sm font-bold text-brand-navyPrimary break-all max-w-lg">
+                  <h4 className="text-base font-bold text-brand-navyPrimary break-all max-w-lg">
                     {confirmedUrl}
                   </h4>
                   <CheckCircle2 className="w-4 h-4 text-scientific-pass flex-shrink-0" aria-hidden="true" />
                 </div>
-                <p className="mt-1.5 text-xs text-neutral-gray">
+                <p className="mt-1.5 text-sm text-neutral-gray">
                   Public destination verified. Full content extraction and section decomposition will execute upon clicking Begin Processing.
                 </p>
               </div>

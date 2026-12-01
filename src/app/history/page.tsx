@@ -34,7 +34,7 @@ export default function HistoryPage() {
           {/* Date Range Picker */}
           <div className="flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-neutral-gray" aria-hidden="true" />
-            <label htmlFor="history-date-range-select" className="text-xs text-neutral-gray font-medium">Date Range:</label>
+            <label htmlFor="history-date-range-select" className="text-sm text-neutral-gray font-medium">Date Range:</label>
             <select
               id="history-date-range-select"
               value={dateRange}
@@ -51,7 +51,7 @@ export default function HistoryPage() {
           {/* Provider Filter */}
           <div className="flex items-center gap-1.5">
             <Filter className="w-3.5 h-3.5 text-neutral-gray" aria-hidden="true" />
-            <label htmlFor="history-provider-filter" className="text-xs text-neutral-gray font-medium">Provider:</label>
+            <label htmlFor="history-provider-filter" className="text-sm text-neutral-gray font-medium">Provider:</label>
             <select
               id="history-provider-filter"
               value={providerFilter}
@@ -68,7 +68,7 @@ export default function HistoryPage() {
 
           {/* Status Filter */}
           <div className="flex items-center gap-1.5">
-            <label htmlFor="history-status-filter" className="text-xs text-neutral-gray font-medium">Status:</label>
+            <label htmlFor="history-status-filter" className="text-sm text-neutral-gray font-medium">Status:</label>
             <select
               id="history-status-filter"
               value={statusFilter}

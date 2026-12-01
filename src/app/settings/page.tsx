@@ -96,11 +96,11 @@ export default function SettingsPage() {
         <section className="p-6 rounded-2xl bg-white border border-surface-borderSubtle shadow-subtle space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
             <div>
-              <h2 className="text-sm font-bold text-brand-navyPrimary flex items-center gap-2">
+              <h2 className="text-base font-bold text-brand-navyPrimary flex items-center gap-2">
                 <Sliders className="w-4 h-4 text-teal-accent" aria-hidden="true" />
                 <span>Manuscript Processing Defaults</span>
               </h2>
-              <p className="text-xs text-neutral-gray mt-0.5">
+              <p className="text-sm text-neutral-gray mt-0.5">
                 Default style profile and primary AI adapter applied to newly ingested manuscripts.
               </p>
             </div>
@@ -108,7 +108,7 @@ export default function SettingsPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="settings-default-profile" className="block text-xs font-semibold text-neutral-textSecondary mb-1.5">
+              <label htmlFor="settings-default-profile" className="block text-sm font-semibold text-neutral-textSecondary mb-1.5">
                 Default Style Profile
               </label>
               <select
@@ -128,7 +128,7 @@ export default function SettingsPage() {
             </div>
 
             <div>
-              <label htmlFor="settings-default-provider" className="block text-xs font-semibold text-neutral-textSecondary mb-1.5">
+              <label htmlFor="settings-default-provider" className="block text-sm font-semibold text-neutral-textSecondary mb-1.5">
                 Default Primary Provider
               </label>
               <select
@@ -142,7 +142,7 @@ export default function SettingsPage() {
                 <option value="anthropic">Anthropic Claude (3.5 Sonnet)</option>
                 <option value="openai_compatible">OpenAI-Compatible Custom Endpoint</option>
               </select>
-              <p className="mt-1 text-[11px] text-neutral-gray">
+              <p className="mt-1 text-sm text-neutral-gray">
                 Runtime provider failover order is configured server-side via environment variables until Phase 9.
               </p>
             </div>
@@ -153,15 +153,15 @@ export default function SettingsPage() {
         <section className="p-6 rounded-2xl bg-white border border-surface-borderSubtle shadow-subtle space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
             <div>
-              <h2 className="text-sm font-bold text-brand-navyPrimary flex items-center gap-2">
+              <h2 className="text-base font-bold text-brand-navyPrimary flex items-center gap-2">
                 <Shield className="w-4 h-4 text-teal-accent" aria-hidden="true" />
                 <span>AI Provider Credentials (Server-Managed)</span>
               </h2>
-              <p className="text-xs text-neutral-gray mt-0.5">
+              <p className="text-sm text-neutral-gray mt-0.5">
                 Credentials are read from server-side environment variables. Bring-your-own-key (BYOK) arrives in Phase 9.
               </p>
             </div>
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+            <span className="px-2 py-0.5 rounded text-2xs font-bold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap shrink-0">
               ENV MANAGED
             </span>
           </div>
@@ -170,12 +170,12 @@ export default function SettingsPage() {
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-brand-navyPrimary">OpenAI Enterprise</span>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white border border-slate-200 text-slate-600">
+                <span className="px-1.5 py-0.5 rounded text-2xs font-semibold bg-white border border-slate-200 text-slate-600 whitespace-nowrap shrink-0">
                   SH_AI_OPENAI_API_KEY
                 </span>
               </div>
-              <p className="text-[11px] text-neutral-gray">Default Model: gpt-4o</p>
-              <a href="https://openai.com/enterprise-privacy" target="_blank" rel="noopener noreferrer" className="text-[11px] text-teal-accent hover:underline block pt-1">
+              <p className="text-sm text-neutral-gray">Default Model: gpt-4o</p>
+              <a href="https://openai.com/enterprise-privacy" target="_blank" rel="noopener noreferrer" className="text-xs text-teal-accent hover:underline block pt-1">
                 Data Retention Policy &rarr;
               </a>
             </div>
@@ -183,12 +183,12 @@ export default function SettingsPage() {
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-brand-navyPrimary">Google Gemini</span>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white border border-slate-200 text-slate-600">
+                <span className="px-1.5 py-0.5 rounded text-2xs font-semibold bg-white border border-slate-200 text-slate-600 whitespace-nowrap shrink-0">
                   SH_AI_GEMINI_API_KEY
                 </span>
               </div>
-              <p className="text-[11px] text-neutral-gray">Default Model: gemini-1.5-pro</p>
-              <a href="https://cloud.google.com/terms/data-retention" target="_blank" rel="noopener noreferrer" className="text-[11px] text-teal-accent hover:underline block pt-1">
+              <p className="text-sm text-neutral-gray">Default Model: gemini-1.5-pro</p>
+              <a href="https://cloud.google.com/terms/data-retention" target="_blank" rel="noopener noreferrer" className="text-xs text-teal-accent hover:underline block pt-1">
                 Data Retention Policy &rarr;
               </a>
             </div>
@@ -196,12 +196,12 @@ export default function SettingsPage() {
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-brand-navyPrimary">Anthropic Claude</span>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white border border-slate-200 text-slate-600">
+                <span className="px-1.5 py-0.5 rounded text-2xs font-semibold bg-white border border-slate-200 text-slate-600 whitespace-nowrap shrink-0">
                   SH_AI_ANTHROPIC_API_KEY
                 </span>
               </div>
-              <p className="text-[11px] text-neutral-gray">Default Model: claude-3-5-sonnet-latest</p>
-              <a href="https://www.anthropic.com/prioritizing-privacy" target="_blank" rel="noopener noreferrer" className="text-[11px] text-teal-accent hover:underline block pt-1">
+              <p className="text-sm text-neutral-gray">Default Model: claude-3-5-sonnet-latest</p>
+              <a href="https://www.anthropic.com/prioritizing-privacy" target="_blank" rel="noopener noreferrer" className="text-xs text-teal-accent hover:underline block pt-1">
                 Data Retention Policy &rarr;
               </a>
             </div>
@@ -209,12 +209,12 @@ export default function SettingsPage() {
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-brand-navyPrimary">OpenAI-Compatible</span>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white border border-slate-200 text-slate-600">
+                <span className="px-1.5 py-0.5 rounded text-2xs font-semibold bg-white border border-slate-200 text-slate-600 whitespace-nowrap shrink-0">
                   SH_AI_OPENAI_COMPATIBLE_BASE_URL
                 </span>
               </div>
-              <p className="text-[11px] text-neutral-gray">Custom self-hosted / proxy model</p>
-              <span className="text-[11px] text-neutral-gray block pt-1">Custom self-hosted policy</span>
+              <p className="text-sm text-neutral-gray">Custom self-hosted / proxy model</p>
+              <span className="text-xs text-neutral-gray block pt-1">Custom self-hosted policy</span>
             </div>
           </div>
         </section>
@@ -223,15 +223,15 @@ export default function SettingsPage() {
         <section className="p-6 rounded-2xl bg-white border border-surface-borderSubtle shadow-subtle space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
             <div>
-              <h2 className="text-sm font-bold text-brand-navyPrimary flex items-center gap-2">
+              <h2 className="text-base font-bold text-brand-navyPrimary flex items-center gap-2">
                 <Sliders className="w-4 h-4 text-teal-accent" aria-hidden="true" />
                 <span>Page-Count Density Calibration</span>
               </h2>
-              <p className="text-xs text-neutral-gray mt-0.5">
+              <p className="text-sm text-neutral-gray mt-0.5">
                 Control the baseline word density used to calculate estimated page counts for URL articles and pasted text.
               </p>
             </div>
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">
+            <span className="px-2 py-0.5 rounded text-2xs font-bold bg-slate-100 text-slate-700 whitespace-nowrap shrink-0">
               Resolved in Prompt 1
             </span>
           </div>
@@ -242,7 +242,7 @@ export default function SettingsPage() {
                 <label htmlFor="settings-density-slider" className="font-semibold text-neutral-textSecondary">
                   Standard Word Density Baseline: <span className="text-teal-accent font-bold">{settings.wordDensity} words/page</span>
                 </label>
-                <span className="text-neutral-gray text-[11px]">(Allowed range: 350 - 600)</span>
+                <span className="text-neutral-gray text-xs">(Allowed range: 350 - 600)</span>
               </div>
               <input
                 type="range"
@@ -254,7 +254,7 @@ export default function SettingsPage() {
                 onChange={(e) => setSettings({ ...settings, wordDensity: parseInt(e.target.value, 10) })}
                 className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-teal-accent"
               />
-              <div className="flex justify-between text-[10px] text-neutral-gray mt-1">
+              <div className="flex justify-between text-2xs text-neutral-gray mt-1">
                 <span>350 (Dense tabular / math)</span>
                 <span>500 (Standard Academic Default)</span>
                 <span>600 (Loose commentary)</span>
@@ -273,7 +273,7 @@ export default function SettingsPage() {
                   <span className="font-semibold text-neutral-textPrimary block">
                     Auto-Dense Table Adjustment (Recommended)
                   </span>
-                  <span className="text-neutral-gray text-[11px] leading-relaxed block mt-0.5">
+                  <span className="text-neutral-gray text-sm leading-relaxed block mt-0.5">
                     Automatically reduces effective density to <strong>400 words per page</strong> when section parsing detects high tabular cell counts or dense mathematical formulas.
                   </span>
                 </div>
@@ -286,11 +286,11 @@ export default function SettingsPage() {
         <section className="p-6 rounded-2xl bg-white border border-surface-borderSubtle shadow-subtle space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
             <div>
-              <h2 className="text-sm font-bold text-brand-navyPrimary flex items-center gap-2">
+              <h2 className="text-base font-bold text-brand-navyPrimary flex items-center gap-2">
                 <Database className="w-4 h-4 text-teal-accent" aria-hidden="true" />
                 <span>Retention & Storage Governance</span>
               </h2>
-              <p className="text-xs text-neutral-gray mt-0.5">
+              <p className="text-sm text-neutral-gray mt-0.5">
                 Configure automatic purge schedules for inactive manuscripts and review artifacts.
               </p>
             </div>
@@ -299,7 +299,7 @@ export default function SettingsPage() {
 
           <div className="space-y-4">
             <div>
-              <label htmlFor="settings-retention-input" className="block text-xs font-semibold text-neutral-textSecondary mb-1.5">
+              <label htmlFor="settings-retention-input" className="block text-sm font-semibold text-neutral-textSecondary mb-1.5">
                 Manuscript Retention Window (Days)
               </label>
               <div className="flex items-center gap-3">
@@ -323,7 +323,7 @@ export default function SettingsPage() {
                 <span className="text-xs font-bold text-scientific-fail block">
                   Hard Purge Local Data
                 </span>
-                <span className="text-[11px] text-neutral-gray">
+                <span className="text-xs text-neutral-gray">
                   Immediately unlinks and deletes all locally cached manuscript sessions and preferences.
                 </span>
               </div>
@@ -342,11 +342,11 @@ export default function SettingsPage() {
         <section className="p-6 rounded-2xl bg-white border border-surface-borderSubtle shadow-subtle space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
             <div>
-              <h2 className="text-sm font-bold text-brand-navyPrimary flex items-center gap-2">
+              <h2 className="text-base font-bold text-brand-navyPrimary flex items-center gap-2">
                 <Bell className="w-4 h-4 text-teal-accent" aria-hidden="true" />
                 <span>Transparency & Disclosure Notifications</span>
               </h2>
-              <p className="text-xs text-neutral-gray mt-0.5">
+              <p className="text-sm text-neutral-gray mt-0.5">
                 Configure notifications regarding provider switches and validation discrepancy banners.
               </p>
             </div>
@@ -364,7 +364,7 @@ export default function SettingsPage() {
                 <span className="font-semibold text-neutral-textPrimary block">
                   Notify me when a fallback AI provider is utilized
                 </span>
-                <span className="text-neutral-gray text-[11px] leading-relaxed block mt-0.5">
+                <span className="text-neutral-gray text-sm leading-relaxed block mt-0.5">
                   Displays an explicit alert in the review panel indicating which secondary provider processed your manuscript chunk during a network failover.
                 </span>
               </div>
@@ -381,7 +381,7 @@ export default function SettingsPage() {
                 <span className="font-semibold text-neutral-textPrimary block">
                   Show scientific integrity warnings inline in dual-panel diff view
                 </span>
-                <span className="text-neutral-gray text-[11px] leading-relaxed block mt-0.5">
+                <span className="text-neutral-gray text-sm leading-relaxed block mt-0.5">
                   Highlights paragraphs containing detected numerical, statistical, or dosage discrepancies directly within the text editor.
                 </span>
               </div>
@@ -393,11 +393,11 @@ export default function SettingsPage() {
         <section className="p-6 rounded-2xl bg-slate-50/60 border border-slate-200 shadow-subtle space-y-4 opacity-75">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-bold text-slate-600 flex items-center gap-2">
+              <h2 className="text-base font-bold text-slate-600 flex items-center gap-2">
                 <Shield className="w-4 h-4 text-slate-400" aria-hidden="true" />
                 <span>Experimental & Future Modules</span>
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-sm text-slate-500 mt-0.5">
                 Advanced capabilities scheduled for subsequent delivery phases.
               </p>
             </div>
@@ -407,19 +407,19 @@ export default function SettingsPage() {
           <div className="space-y-3 text-xs text-slate-500">
             <div className="flex items-center justify-between p-2 rounded bg-white/70 border border-slate-200">
               <span>Cloud OCR Adaptive Fallback (Google Cloud Vision)</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-500">
+              <span className="text-2xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-500 whitespace-nowrap shrink-0">
                 Phase 9 Stretch Goal
               </span>
             </div>
             <div className="flex items-center justify-between p-2 rounded bg-white/70 border border-slate-200">
               <span>Automated LaTeX Math Formula Normalization</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-500">
+              <span className="text-2xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-500 whitespace-nowrap shrink-0">
                 Phase 7
               </span>
             </div>
             <div className="flex items-center justify-between p-2 rounded bg-white/70 border border-slate-200">
               <span>Multi-Tenant Lab Workspace Collaboration</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-500">
+              <span className="text-2xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-500 whitespace-nowrap shrink-0">
                 Phase 8
               </span>
             </div>
@@ -455,12 +455,12 @@ export default function SettingsPage() {
               Permanently Clear Local Manuscripts?
             </h4>
 
-            <p className="mt-2 text-xs text-neutral-textSecondary leading-relaxed">
+            <p className="mt-2 text-sm text-neutral-textSecondary leading-relaxed">
               This action will reset your browser localStorage and purge any cached manuscript sessions. This action is irreversible.
             </p>
 
             <div className="mt-4">
-              <label htmlFor="delete-confirm-input" className="block text-xs font-semibold text-slate-600 mb-1">
+              <label htmlFor="delete-confirm-input" className="block text-sm font-semibold text-slate-600 mb-1">
                 Type <strong>DELETE</strong> to confirm:
               </label>
               <input

@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, Source_Serif_4, JetBrains_Mono } from 'next/font/google';
 import '../styles/globals.css';
 import { AppLayoutShell } from '@/components/layout';
 
 const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
+const serif = Source_Serif_4({ subsets: ['latin'], display: 'swap', variable: '--font-serif' });
+const mono = JetBrains_Mono({ subsets: ['latin'], display: 'swap', variable: '--font-mono' });
 
 export const metadata: Metadata = {
   title: 'Humanizero — Scientific Clarity, Natural Expression & Research Integrity',
@@ -36,7 +38,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={`${inter.variable} ${serif.variable} ${mono.variable}`}>
       <body className="min-h-screen bg-white text-slate-900 font-sans antialiased">
         <a
           href="#main-content"

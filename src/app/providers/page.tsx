@@ -123,7 +123,7 @@ export default function ProvidersPage() {
           <h2 className="text-lg font-bold text-brand-navyPrimary">
             Configured AI Model Adapters
           </h2>
-          <p className="text-xs text-neutral-gray mt-0.5">
+          <p className="text-sm text-neutral-gray mt-0.5">
             Decoupled adapter interfaces adhering to the unified StreamingAIProviderAdapter specification.
           </p>
         </div>
@@ -154,7 +154,7 @@ export default function ProvidersPage() {
           </h3>
         </div>
 
-        <p className="text-xs text-neutral-textSecondary leading-relaxed">
+        <p className="text-sm text-neutral-textSecondary leading-relaxed">
           Scientific manuscripts are transmitted strictly to the actively selected AI provider via encrypted server-side route handlers. Under no circumstances are customer manuscripts used to train or fine-tune public foundation models. If a network failover occurs, the platform discloses the switch to the author immediately.
         </p>
 

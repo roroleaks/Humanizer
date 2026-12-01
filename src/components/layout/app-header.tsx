@@ -64,11 +64,11 @@ export function AppHeader({ onToggleSidebar }: AppHeaderProps) {
               <span className="text-base md:text-lg font-bold tracking-tight text-white group-hover:text-teal-light transition-colors">
                 Humanizero
               </span>
-              <span className="hidden md:inline-block bg-teal-500/20 border border-teal-400/40 text-teal-300 rounded-full px-2 py-0.5 text-[10px] font-bold">
+              <span className="hidden md:inline-block bg-teal-500/20 border border-teal-400/40 text-teal-300 rounded-full px-2 py-0.5 text-2xs font-bold whitespace-nowrap shrink-0">
                 v1.0
               </span>
             </div>
-            <span className="hidden sm:inline-block text-[10px] text-slate-400 font-medium tracking-wide">
+            <span className="hidden sm:inline-block text-2xs text-slate-400 font-medium tracking-wide">
               Scientific Clarity. Natural Expression. Research Integrity.
             </span>
           </div>
@@ -85,7 +85,7 @@ export function AppHeader({ onToggleSidebar }: AppHeaderProps) {
           <span className="text-teal-light font-medium">{currentTitle}</span>
         </nav>
 
-        <div className="hidden xl:flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/60 border border-slate-700/60 text-[11px] text-slate-300">
+        <div className="hidden xl:flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/60 border border-slate-700/60 text-xs text-slate-300">
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>

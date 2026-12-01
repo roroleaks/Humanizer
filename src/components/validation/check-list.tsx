@@ -39,9 +39,9 @@ export function CheckList({ checks = [] }: CheckListProps) {
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-[11px] text-neutral-gray truncate max-w-xs">{check.detail}</span>
+              <span className="text-xs text-neutral-gray truncate max-w-xs">{check.detail}</span>
               <span
-                className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                className={`px-2 py-0.5 rounded text-2xs font-bold ${
                   isPass
                     ? 'bg-emerald-50 text-emerald-800'
                     : isWarning
