@@ -29,11 +29,11 @@ export function ProfileSelect({ value, onChange, id = 'profile' }: { value: Text
   );
 }
 
-export function IntensityPicker({ value, onChange }: { value: RefinementIntensity; onChange: (v: RefinementIntensity) => void }) {
+export function IntensityPicker({ value, onChange, wide = false }: { value: RefinementIntensity; onChange: (v: RefinementIntensity) => void; wide?: boolean }) {
   return (
     <fieldset>
       <legend className="block text-sm font-semibold text-slate-800 mb-1.5">How much to change</legend>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <div className={cn('grid grid-cols-1 gap-2', wide && 'md:grid-cols-3')}>
         {INTENSITIES.map((i) => {
           const active = i.value === value;
           return (

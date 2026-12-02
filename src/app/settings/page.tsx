@@ -36,7 +36,7 @@ export default function SettingsPage() {
         <section className="bg-white border border-slate-200 rounded-xl p-5 md:p-6 space-y-5">
           <h2 className="text-lg font-bold text-slate-900">Defaults</h2>
           <ProfileSelect value={profile} onChange={setProfile} id="settings-profile" />
-          <IntensityPicker value={intensity} onChange={setIntensity} />
+          <IntensityPicker value={intensity} onChange={setIntensity} wide />
           <label className="flex items-start gap-3 cursor-pointer">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 w-4 h-4 accent-teal-700" />
             <span className="text-[15px] text-slate-700">Remember that I agree to send my text to the AI provider.</span>
