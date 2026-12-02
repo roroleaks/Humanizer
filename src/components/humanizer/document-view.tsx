@@ -215,6 +215,15 @@ export function DocumentView({ id }: { id: string }) {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
+  // Side-by-side needs a wide screen; phones and tablets start with the humanized view.
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const apply = () => setView((v) => (!mq.matches && v === 'side' ? 'humanized' : v));
+    apply();
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, []);
+
   const result = doc?.result || null;
   const chunksBySection = useMemo(() => {
     const map = new Map<string, RefinedParagraph[]>();
@@ -480,9 +489,9 @@ export function DocumentView({ id }: { id: string }) {
                   <p className="prose-text">{s.content}</p>
                 ) : (
                   chunks.map((c) => (
-                    <div key={c.id} className={cn(showSide ? 'grid grid-cols-2 gap-6' : '')}>
+                    <div key={c.id} className={cn(showSide ? 'grid grid-cols-1 lg:grid-cols-2 gap-6' : '')}>
                       {showSide && (
-                        <div>
+                        <div className="hidden lg:block">
                           <p className="text-sm font-semibold text-slate-600 mb-1">Original · part {c.chunkIndex + 1}</p>
                           <p className="prose-text text-slate-700">{c.originalText}</p>
                         </div>
