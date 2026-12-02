@@ -96,6 +96,17 @@ run('Engine end-to-end tests (mock provider)', async () => {
     check(result?.summary.unchanged === 1 && result.summary.changed === 0, 'summary says 0 humanized');
   }
 
+  group('A flagged rewrite beats an unchanged retry');
+  {
+    const story = 'Emma had always loved the old lighthouse. One evening, Emma walked to the cliff and opened the creaking door.';
+    const orch = fakeOrchestrator((req, call) =>
+      call === 1 ? say('Emma had always loved the old lighthouse. One evening she walked up to the cliff and pushed open the creaking door, which research shows is common.') : say(textOf(req))
+    );
+    const { result } = await collect(doc(story, { profile: 'creative' }), orch);
+    const c = result!.refinedParagraphs[0];
+    check(c.status === 'changed' && c.flags.some((f) => f.type === 'new_evidence_claim'), 'keeps the rewrite and shows its warning instead of returning the text unchanged', c);
+  }
+
   group('Leaked prompt markup is stripped (HZ-09)');
   {
     const orch = fakeOrchestrator((req) => say(`<manuscript_chunk>\n${textOf(req).replace('very ', '')}\n</manuscript_chunk>`));

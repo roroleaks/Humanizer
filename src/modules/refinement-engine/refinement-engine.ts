@@ -221,9 +221,16 @@ export async function* humanizeDocument(
       const candidate = { outcome, issues };
 
       // Prefer the attempt with the less severe problems
-      const rank = (s: ReturnType<typeof worstSeverity>) => (s === 'critical' ? 3 : s === 'major' ? 2 : s === 'minor' ? 1 : 0);
-      if (!best || rank(severity) < rank(worstSeverity(best.issues)) ||
-          (rank(severity) === rank(worstSeverity(best.issues)) && issues.length < best.issues.length)) {
+      // Prefer the attempt with the least severe problems. Among non-critical attempts, a real
+      // rewrite (shown with its warnings) beats returning the text unchanged.
+      const score = (list: IntegrityIssue[]) => {
+        const sev = worstSeverity(list);
+        if (sev === 'critical') return 4;
+        if (list.some((x) => x.code === 'unchanged')) return 3;
+        return sev === 'major' ? 2 : sev === 'minor' ? 1 : 0;
+      };
+      if (!best || score(issues) < score(best.issues) ||
+          (score(issues) === score(best.issues) && issues.length < best.issues.length)) {
         best = candidate;
       }
 
