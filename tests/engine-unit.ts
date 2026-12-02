@@ -51,6 +51,7 @@ run('Engine unit tests', () => {
 
   group('Validator: review notes');
   check(has(codes('The intervention may reduce dropout.', 'The intervention reduces dropout.'), 'hedge_removed', 'minor'), 'removed hedge noted');
+  check(codes('Sleep deprivation has been associated with impaired performance.', 'Sleep deprivation impairs performance.').some((c) => c.startsWith('hedge_removed')), 'association turned into causation is noted (acceptance T03)');
   check(has(codes('The drug did not reduce mortality.', 'The drug reduced mortality.'), 'negation_removed', 'minor'), 'removed negation noted');
   check(has(codes('If the project finishes on time, 410 people benefit.', 'When the project finishes on time, 410 people benefit.'), 'condition_removed', 'minor'), 'removed condition noted');
   check(codes('Furthermore, remote work offers many benefits to workers.', 'Remote work offers workers plenty of benefits.').length === 0, 'clean natural rewrite passes with no issues');

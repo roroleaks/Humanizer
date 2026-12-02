@@ -90,6 +90,7 @@ const LIST_LINE = /^\s*(?:[-*•▪◦✅✔☑➤→]|\d+[.)])\s+/gm;
 const TABLE_LINE = /^\s*\|.*\|\s*$/gm;
 const NEGATION = /\b(?:not|no|never|none|nothing|neither|nor|without|cannot)\b|n't\b/gi;
 const HEDGE = /\b(?:may|might|could|possibly|perhaps|suggests?|suggested|likely|unlikely|appears?|seems?|approximately|roughly|estimated|potentially|probably)\b/gi;
+const ASSOCIATION = /\b(?:associated|association|associations|correlated|correlation|correlates|linked)\b/gi;
 const CONDITION = /\b(?:if|unless|provided that|only when|whether)\b/gi;
 const FIRST_PERSON = /\b(?:I|me|my|mine|myself|we|us|our|ours|ourselves)\b|\bI'(?:m|ve|d|ll)\b/g;
 const EVIDENCE = /\b(?:stud(?:y|ies) (?:show|shows|suggest|suggests|indicate|indicates|found|confirm)|research (?:shows|suggests|indicates|has shown|confirms)|evidence (?:shows|suggests|indicates)|empirical(?:ly)?|according to (?:experts|research|studies|data)|data (?:show|shows|suggest|suggests|indicate)|(?:scientists|experts) (?:say|agree|believe)|proven|clinically proven|statistically)\b/gi;
@@ -221,6 +222,8 @@ export function validateRewrite(original: string, rewrite: string, opts: Validat
   if (neg > 0) issues.push(issue('negation_removed', 'minor', `${neg} negation word(s) fewer than the original. Check that no statement was reversed.`));
   const hedge = count(o, HEDGE) - count(r, HEDGE);
   if (hedge > 0) issues.push(issue('hedge_removed', 'minor', `${hedge} qualifier(s) such as "may" or "suggests" were removed. Check that claims were not overstated.`));
+  const assoc = count(o, ASSOCIATION) - count(r, ASSOCIATION);
+  if (assoc > 0) issues.push(issue('hedge_removed', 'major', 'Wording such as "associated with" or "linked to" was removed. Check that a correlation was not turned into a cause.'));
   const cond = count(o, CONDITION) - count(r, CONDITION);
   if (cond > 0) issues.push(issue('condition_removed', 'minor', `${cond} conditional word(s) such as "if" or "unless" were removed. Check the logic.`));
 
