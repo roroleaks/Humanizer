@@ -93,6 +93,7 @@ run('Engine end-to-end tests (mock provider)', async () => {
     const { result } = await collect(doc('Please do not hesitate to reach out with any questions you may have.'), orch);
     check(result?.refinedParagraphs[0].status === 'unchanged', 'status is unchanged, not "changed"');
     check(orch.calls === 2, 'unchanged output is retried once');
+    check((orch.seen[1].temperature ?? 0) > (orch.seen[0].temperature ?? 1), 'retry for unchanged output raises temperature');
     check(result?.summary.unchanged === 1 && result.summary.changed === 0, 'summary says 0 humanized');
   }
 

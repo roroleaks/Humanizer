@@ -10,6 +10,7 @@
 
 import { IntegrityIssue, IntegrityIssueCode, IssueSeverity, RefinementIntensity } from '@/contracts/refinement';
 import { RegexNumberGuard } from './number-guard';
+import { findCliches } from './prompt-builder';
 
 const guard = new RegexNumberGuard();
 
@@ -234,13 +235,19 @@ export function worstSeverity(issues: IntegrityIssue[]): IssueSeverity | null {
 }
 
 /** Builds the corrective instruction for the single retry. */
-export function buildRetryNote(issues: IntegrityIssue[]): string {
+export function buildRetryNote(issues: IntegrityIssue[], original = ''): string {
   const notes: string[] = [];
   for (const i of issues) {
     if (i.severity === 'minor') continue;
     switch (i.code) {
       case 'unchanged':
-        notes.push('Your previous answer returned the text unchanged. Rewrite it so it reads naturally, while keeping every fact, number, name and quotation exactly.');
+        {
+          const cliches = findCliches(original);
+          notes.push(
+            'Your previous answer returned the text unchanged. Rewrite it so it reads naturally: vary the sentence rhythm and replace stiff or stock wording with plain, specific language, while keeping every fact, number, name and quotation exactly.' +
+              (cliches.length ? ` Replace these stock phrases: ${cliches.map((c) => `"${c}"`).join(', ')}.` : '')
+          );
+        }
         break;
       case 'refusal_or_meta':
         notes.push('Do not comment on the text or refuse. Any kind of writing is valid. Output only the rewritten text.');

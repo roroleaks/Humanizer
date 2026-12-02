@@ -17,7 +17,16 @@ export const AI_CLICHES = [
   'it is worth noting', 'it is essential to', "in today's fast-paced", 'plays a crucial role', 'plays a pivotal role',
   'serves as a', 'a myriad of', 'navigate the complexities', 'underscore', 'leverage', 'foster', 'robust',
   'seamless', 'game-changing', 'unlock', 'harness', 'embark', 'elevate', 'holistic', 'synergy', 'utilize',
+  'breathtaking', 'bearing witness', 'special place in', 'heart pounding', 'stretching endlessly', 'in that moment',
+  'a mixture of', 'profound', 'formative years', 'valuable lessons', 'i hope this email finds you well',
+  'do not hesitate', 'at your earliest convenience', 'first and foremost', 'it is imperative',
 ];
+
+/** Stock phrases from AI_CLICHES that occur in the text (lower-cased). */
+export function findCliches(text: string): string[] {
+  const t = text.toLowerCase();
+  return AI_CLICHES.filter((c) => t.includes(c));
+}
 
 export function buildSystemPrompt(profile: TextProfile, intensity: RefinementIntensity): string {
   const p = getProfile(profile);

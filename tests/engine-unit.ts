@@ -1,7 +1,7 @@
 import './setup-env';
 import { check, group, run } from './harness';
 import { RegexNumberGuard, extractNumbers } from '../src/modules/refinement-engine/number-guard';
-import { sanitizeOutput, validateRewrite, extractProperNames } from '../src/modules/refinement-engine/output-validator';
+import { sanitizeOutput, validateRewrite, extractProperNames, buildRetryNote } from '../src/modules/refinement-engine/output-validator';
 import { buildSystemPrompt, buildUserPrompt } from '../src/modules/refinement-engine/prompt-builder';
 import { detectProfile, normalizeProfile, PROFILES } from '../src/modules/refinement-engine/profiles';
 import { planChunks } from '../src/modules/refinement-engine/refinement-engine';
@@ -66,6 +66,8 @@ run('Engine unit tests', () => {
   check(/first person/i.test(sys), 'personal profile asks to keep first person');
   check(!/and flag it/i.test(sys), 'no contradictory "flag it" instruction');
   check(user.includes('<text>') && user.includes('</text>'), 'text is delimited');
+
+  check(/breathtaking/.test(buildRetryNote([{ code: 'unchanged', severity: 'major', message: 'x' }], 'A breathtaking view.')), 'unchanged retry names the stock phrases found');
 
   group('Profiles');
   check(PROFILES.length >= 9 && PROFILES.some((p) => p.value === 'creative') && PROFILES.some((p) => p.value === 'social'), 'general-purpose profiles exist');

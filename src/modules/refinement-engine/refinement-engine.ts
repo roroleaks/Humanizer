@@ -143,6 +143,7 @@ export async function* humanizeDocument(
 
     let attempt = 0;
     let retryNote: string | undefined;
+    let retryTemperature = Math.max(0.3, temperature - 0.2);
     let best: { outcome: AttemptOutcome; issues: IntegrityIssue[] } | null = null;
     let errorMessage: string | undefined;
 
@@ -160,7 +161,7 @@ export async function* humanizeDocument(
           retryNote,
         }),
         textToRefine: plan.originalText,
-        temperature: attempt === 1 ? temperature : Math.max(0.3, temperature - 0.2),
+        temperature: attempt === 1 ? temperature : retryTemperature,
         preferredProvider: currentProvider || request.primaryProvider,
         signal,
       };
@@ -236,7 +237,10 @@ export async function* humanizeDocument(
 
       if (severity === 'critical' || severity === 'major') {
         if (attempt < 2) {
-          retryNote = buildRetryNote(issues);
+          retryNote = buildRetryNote(issues, plan.originalText);
+          // Unchanged output needs more freedom; fact problems need less.
+          const onlyUnchanged = issues.filter((x) => x.severity !== 'minor').every((x) => x.code === 'unchanged');
+          retryTemperature = onlyUnchanged ? Math.min(0.9, temperature + 0.15) : Math.max(0.3, temperature - 0.2);
           yield { type: 'chunk_reset', chunkId: plan.id, chunkIndex: plan.chunkIndex, reason: 'Checking the rewrite found a problem; retrying this part with stricter instructions.' };
           continue;
         }
