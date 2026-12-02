@@ -1,8 +1,6 @@
 import dns from 'dns/promises';
 import http from 'http';
 import https from 'https';
-import fs from 'fs';
-import path from 'path';
 import {
   DocumentSection,
   ParsedDocument,
@@ -11,7 +9,6 @@ import {
 } from '@/contracts/document-section';
 import { classifySectionHeading } from './section-classifier';
 import { detectAndLogPromptInjection } from './security-guard';
-import { getStorageRoot } from '@/lib/storage-path';
 
 export interface UrlFetchOptions {
   manuscriptId: string;
@@ -27,23 +24,60 @@ const MAX_REDIRECTS = 5;
 /**
  * Validates an IP address against RFC 1918, loopbacks, and cloud metadata addresses.
  */
-function isRestrictedIp(ip: string): boolean {
-  if (ip === '::1' || ip.startsWith('fe80:') || ip.startsWith('fc00:') || ip.startsWith('fd00:')) {
-    return true; // IPv6 loopback / ULA / link-local
+export function isRestrictedIp(rawIp: string): boolean {
+  let ip = rawIp.toLowerCase().replace(/^\[|\]$/g, '');
+  // IPv4-mapped / translated IPv6 (::ffff:127.0.0.1, ::ffff:7f00:1)
+  const mapped = ip.match(/^::ffff:(?:0:)?(\d+\.\d+\.\d+\.\d+)$/);
+  if (mapped) ip = mapped[1];
+  const mappedHex = ip.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  if (mappedHex) {
+    const hi = parseInt(mappedHex[1], 16), lo = parseInt(mappedHex[2], 16);
+    ip = `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
+  }
+
+  if (ip.includes(':')) {
+    if (ip === '::' || ip === '::1') return true; // unspecified / loopback
+    if (/^fe[89ab]/.test(ip)) return true; // link-local fe80::/10
+    if (/^f[cd]/.test(ip)) return true; // unique local fc00::/7
+    if (/^ff/.test(ip)) return true; // multicast
+    if (/^64:ff9b:/.test(ip)) return true; // NAT64
+    if (/^2001:(db8|0?0?0?0?:)/.test(ip)) return true; // documentation / Teredo
+    return false;
   }
 
   const parts = ip.split('.').map((p) => parseInt(p, 10));
-  if (parts.length === 4 && parts.every((p) => !isNaN(p) && p >= 0 && p <= 255)) {
-    const [b1, b2] = parts;
-    if (b1 === 127) return true; // Loopback
-    if (b1 === 10) return true; // RFC 1918 Class A
-    if (b1 === 172 && b2 >= 16 && b2 <= 31) return true; // RFC 1918 Class B
-    if (b1 === 192 && b2 === 168) return true; // RFC 1918 Class C
-    if (b1 === 169 && b2 === 254) return true; // Link-local / Cloud metadata (169.254.169.254)
-    if (b1 === 0) return true; // Current network
-  }
-
+  if (parts.length !== 4 || parts.some((p) => isNaN(p) || p < 0 || p > 255)) return true; // unparsable: refuse
+  const [b1, b2] = parts;
+  if (b1 === 0 || b1 === 10 || b1 === 127) return true; // this-network, RFC 1918, loopback
+  if (b1 === 100 && b2 >= 64 && b2 <= 127) return true; // CGNAT 100.64/10
+  if (b1 === 169 && b2 === 254) return true; // link-local / cloud metadata
+  if (b1 === 172 && b2 >= 16 && b2 <= 31) return true; // RFC 1918
+  if (b1 === 192 && b2 === 168) return true; // RFC 1918
+  if (b1 === 192 && b2 === 0) return true; // IETF protocol assignments
+  if (b1 === 198 && (b2 === 18 || b2 === 19)) return true; // benchmarking
+  if (b1 >= 224) return true; // multicast, reserved, broadcast
   return false;
+}
+
+/**
+ * DNS lookup used for the actual socket connection: every resolved address is validated and the
+ * connection is pinned to a validated address, so a second (rebinding) resolution cannot bypass the guard.
+ */
+function guardedLookup(hostname: string, options: any, callback: any) {
+  const cb = typeof options === 'function' ? options : callback;
+  dns
+    .lookup(hostname, { all: true })
+    .then((entries) => {
+      const bad = entries.find((e) => isRestrictedIp(e.address));
+      if (bad || entries.length === 0) {
+        cb(new Error(`SSRF_GUARD_VIOLATION: Resolved IP ${bad?.address || 'none'} is a restricted destination.`));
+        return;
+      }
+      const first = entries[0];
+      if (options && typeof options === 'object' && options.all) cb(null, entries);
+      else cb(null, first.address, first.family);
+    })
+    .catch((err) => cb(err));
 }
 
 /**
@@ -62,6 +96,12 @@ async function fetchSafeUrl(targetUrl: string, redirectCount = 0): Promise<{ htm
   const hostname = parsed.hostname.toLowerCase();
   if (hostname === 'localhost' || hostname.endsWith('.local') || hostname.endsWith('.internal')) {
     throw new Error('SSRF_GUARD_VIOLATION: Destination host is restricted.');
+  }
+
+  if (/^[\d.]+$/.test(hostname) || hostname.includes(':')) {
+    if (isRestrictedIp(hostname)) {
+      throw new Error('SSRF_GUARD_VIOLATION: Destination address is restricted.');
+    }
   }
 
   // Authoritative DNS pre-resolution
@@ -83,10 +123,11 @@ async function fetchSafeUrl(targetUrl: string, redirectCount = 0): Promise<{ htm
       path: `${parsed.pathname}${parsed.search}`,
       method: 'GET',
       headers: {
-        'User-Agent': 'ScientificHumanizer/0.1 (+https://scientific-humanizer.local)',
+        'User-Agent': 'Mozilla/5.0 (compatible; Humanizer/1.0)',
         Accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8',
       },
       timeout: DEFAULT_TIMEOUT_MS,
+      lookup: guardedLookup as any,
     };
 
     const req = client.request(requestOptions, (res) => {
@@ -144,14 +185,6 @@ export async function parseUrl(options: UrlFetchOptions): Promise<ParsedDocument
   // 1. Fetch web article with authoritative SSRF validation
   const { html, finalUrl } = await fetchSafeUrl(url);
 
-  // 2. Save raw HTML to local private storage
-  const storagePath = getStorageRoot();
-  const originalsDir = path.resolve(storagePath, 'originals');
-  if (!fs.existsSync(originalsDir)) {
-    fs.mkdirSync(originalsDir, { recursive: true });
-  }
-  const binaryFilePath = path.join(originalsDir, `${manuscriptId}.html`);
-  fs.writeFileSync(binaryFilePath, html, 'utf-8');
 
   // 3. Extract readable article body using Mozilla Readability
   const { JSDOM } = await import('jsdom');
@@ -169,7 +202,7 @@ export async function parseUrl(options: UrlFetchOptions): Promise<ParsedDocument
   const articleDoc = articleDom.window.document;
 
   const sections: DocumentSection[] = [];
-  let currentTitle = 'Article Header & Title';
+  let currentTitle = 'Opening text';
   let currentType = classifySectionHeading(currentTitle);
   let currentContentParts: string[] = [];
   let currentTableData: TableData | undefined = undefined;

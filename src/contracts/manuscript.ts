@@ -117,13 +117,37 @@ export interface IntakeError {
  * Standard server response for document intake operations.
  * Returns metadata and processing diagnostics; never reflects manuscript body text.
  */
-export interface IntakeResponse {
-  manuscriptId: string;
-  status: 'parsed' | 'failed';
+/** A section of a parsed document, as returned to (and stored by) the browser. */
+export interface DocumentSectionRecord {
+  id: string;
+  title: string;
+  type: string;
+  order: number;
+  content: string;
+  /** True when the title is a real heading in the user's text (exported as a heading). */
+  headingInSource: boolean;
+  tableData?: any;
+}
+
+/** A parsed document. The server returns it and keeps no copy. */
+export interface IntakeDocument {
+  id: string;
+  title: string;
+  sourceType: 'docx' | 'pdf' | 'url' | 'text';
+  sourceUrl?: string;
+  originalFilename?: string;
   pageCount: number;
   pageCountConfidence: 'verified' | 'estimated';
-  sectionCount: number;
   wordCount: number;
   ocrUsed: boolean;
+  createdAt: string;
+  sections: DocumentSectionRecord[];
+}
+
+export interface IntakeResponse {
+  status: 'parsed' | 'failed';
+  document?: IntakeDocument;
+  /** Non-blocking notices, e.g. instructions detected inside the text. */
+  warnings?: string[];
   errors?: IntakeError[];
 }

@@ -74,6 +74,8 @@ export interface DocumentSection {
   table?: TableData;
   rawHtml?: string;
   likelyTable?: boolean;
+  /** True when the title is a heading that appears in the user's own text (not a generated label). */
+  headingInSource?: boolean;
 }
 
 /**

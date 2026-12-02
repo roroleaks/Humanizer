@@ -1,467 +1,331 @@
 /**
- * Academic Refinement Engine implementation.
- * Conforms to Section 5 of Prompt 4:
- * Coordinates job planning, streaming execution, failover handling, number guarding,
- * flag detection, and result assembly.
+ * Stateless humanization engine.
+ *
+ * The browser sends the document; the engine chunks it, streams each chunk through the
+ * AI orchestrator, validates the output and yields progress events. Nothing is stored on
+ * the server.
+ *
+ * Per chunk:
+ *  1. Stream attempt 1 (deltas forwarded live).
+ *  2. Sanitize and validate. Critical or major issues -> one corrective retry
+ *     (the UI is told to discard attempt 1 via `chunk_reset`).
+ *  3. Decide honestly:
+ *     - critical issues remain        -> 'reverted' (original text kept, reasons shown)
+ *     - unchanged                     -> 'unchanged'
+ *     - otherwise                     -> 'changed' (+ any remaining warnings)
+ *     - provider failure / no output  -> 'failed'  (original text shown, error shown)
  */
 
 import {
-  RefinementEngine,
-  RefinementJobRequest,
-  RefinementJobStatus,
+  ChunkStatus,
+  HumanizeRequest,
+  IntegrityIssue,
+  RefinedParagraph,
+  RefinementChunkPlan,
+  RefinementFlag,
   RefinementProgressEvent,
   RefinementResult,
-  RefinedParagraph,
-  RefinementFlag,
-  RefinementChunkPlan,
-  ManuscriptStyleProfile,
-  RefinementIntensity,
+  TextProfile,
 } from '@/contracts/refinement';
-import { AIProviderName, RefinementRequest } from '@/contracts/ai-provider';
+import { AIProviderName, CancelledError, OrchestrationError, RefinementRequest } from '@/contracts/ai-provider';
 import { DocumentSection } from '@/contracts/document-section';
-import { manuscriptRepository } from '@/lib/storage/repositories/manuscript-repository';
-import { processingEventRepository } from '@/lib/storage/repositories/processing-event-repository';
-import { refinementRepository } from './repositories/refinement-repository';
 import { SemanticChunker } from './chunker';
-import { buildPrompt } from './prompt-builder';
-import { RegexNumberGuard } from './number-guard';
-import { detectRefinementFlags, calculateSentenceChangeRatio } from './flag-detector';
-import { orchestrator } from '@/modules/ai-orchestrator';
-import { summarizeAdjacentText } from './adjacent-summarizer';
+import { buildSystemPrompt, buildUserPrompt } from './prompt-builder';
+import { buildRetryNote, sanitizeOutput, validateRewrite, worstSeverity } from './output-validator';
+import { detectProfile, getIntensity, normalizeIntensity, normalizeProfile } from './profiles';
+import { calculateSentenceChangeRatio } from './change-metrics';
+import { orchestrator as defaultOrchestrator } from '@/modules/ai-orchestrator';
+import type { AIOrchestrator } from '@/contracts/ai-provider';
 
-export class DefaultRefinementEngine implements RefinementEngine {
-  private chunker: SemanticChunker;
-  private numberGuard: RegexNumberGuard;
-  private cancelledJobs: Set<string> = new Set();
-
-  constructor() {
-    this.chunker = new SemanticChunker();
-    this.numberGuard = new RegexNumberGuard();
-  }
-
-  async planJob(request: RefinementJobRequest): Promise<RefinementJobStatus> {
-    const manuscriptData = await manuscriptRepository.getManuscriptById(request.manuscriptId);
-    if (!manuscriptData) {
-      throw new Error(`Manuscript not found: ${request.manuscriptId}`);
-    }
-
-    const { manuscript, sections } = manuscriptData;
-
-    // Convert section records to DocumentSection contracts
-    const docSections: DocumentSection[] = sections.map((s) => ({
-      id: s.id,
-      type: s.type as any,
-      title: s.title,
-      order: s.orderIndex,
-      content: s.content,
-      children: [],
-      location: {
-        sectionId: s.id,
-        paragraphIndex: 0,
-        charStart: 0,
-        charEnd: s.charCount,
-      },
-      table: s.tableData ? JSON.parse(s.tableData) : undefined,
-      rawHtml: s.rawHtml || undefined,
-    }));
-
-    // Plan chunks across all sections
-    const allChunkPlans: RefinementChunkPlan[] = [];
-    let globalChunkIndex = 0;
-
-    for (let sIdx = 0; sIdx < docSections.length; sIdx++) {
-      const section = docSections[sIdx];
-      const precedingSection = sIdx > 0 ? docSections[sIdx - 1] : undefined;
-      const followingSection = sIdx < docSections.length - 1 ? docSections[sIdx + 1] : undefined;
-
-      const plans = this.chunker.plan(section, {
-        manuscriptId: manuscript.id,
-        manuscriptTitle: manuscript.title,
-        adjacentSections: {
-          preceding: precedingSection,
-          following: followingSection,
-        },
-      });
-
-      for (const plan of plans) {
-        plan.chunkIndex = globalChunkIndex++;
-        allChunkPlans.push(plan);
-      }
-    }
-
-    const jobId = `job_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const now = new Date();
-
-    // Persist Job
-    await refinementRepository.createJob({
-      id: jobId,
-      manuscriptId: request.manuscriptId,
-      styleProfile: request.styleProfile,
-      intensity: request.intensity,
-      primaryProvider: request.primaryProvider || process.env.SH_AI_PRIMARY_PROVIDER || 'gemini',
-      status: 'pending',
-      totalChunks: allChunkPlans.length,
-      completedChunks: 0,
-      failedChunks: 0,
-      startedAt: null,
-      completedAt: null,
-      createdAt: now,
-    });
-
-    // Persist Chunks
-    const chunkRecords = allChunkPlans.map((plan) => ({
-      id: `${jobId}_${plan.id}`,
-      jobId,
-      manuscriptId: request.manuscriptId,
-      sectionId: plan.sectionId,
-      chunkIndex: plan.chunkIndex,
-      paragraphIds: JSON.stringify(plan.paragraphIds),
-      originalText: plan.originalText,
-      refinedText: null,
-      changeLevel: null,
-      wordCount: plan.wordCount,
-      status: 'pending' as const,
-      providerUsed: null,
-      modelUsed: null,
-      tokensUsed: 0,
-      flags: null,
-      errorMessage: null,
-      startedAt: null,
-      completedAt: null,
-    }));
-
-    await refinementRepository.createChunks(chunkRecords);
-
-    return {
-      jobId,
-      manuscriptId: request.manuscriptId,
-      status: 'pending',
-      totalChunks: allChunkPlans.length,
-      completedChunks: 0,
-      startedAt: now.toISOString(),
-      failedChunks: [],
-    };
-  }
-
-  async *runJob(jobId: string): AsyncIterable<RefinementProgressEvent> {
-    const jobData = await refinementRepository.getJobWithChunks(jobId);
-    if (!jobData) {
-      yield { type: 'job_failed', jobId, reason: `Job ${jobId} not found` };
-      return;
-    }
-
-    const { job, chunks } = jobData;
-    const manuscriptData = await manuscriptRepository.getManuscriptById(job.manuscriptId);
-    const sectionTypeMap = new Map<string, string>();
-    if (manuscriptData) {
-      for (const s of manuscriptData.sections) {
-        sectionTypeMap.set(s.id, s.type);
-      }
-    }
-
-    // Mark job running
-    const jobStartTime = new Date();
-    await refinementRepository.updateJobStatus(jobId, 'running', {
-      startedAt: jobStartTime,
-    });
-
-    yield {
-      type: 'job_started',
-      jobId,
-      totalChunks: chunks.length,
-    };
-
-    let completedCount = 0;
-    let failedCount = 0;
-    let currentProvider: AIProviderName | undefined = job.primaryProvider as AIProviderName;
-    const failedChunksSummary: Array<{ chunkId: string; reason: string }> = [];
-
-    for (let i = 0; i < chunks.length; i++) {
-      const chunk = chunks[i];
-
-      // Check cancellation
-      if (this.cancelledJobs.has(jobId)) {
-        await refinementRepository.updateJobStatus(jobId, 'cancelled');
-        yield { type: 'job_failed', jobId, reason: 'Refinement job was cancelled by user' };
-        this.cancelledJobs.delete(jobId);
-        return;
-      }
-
-      await refinementRepository.updateChunk(chunk.id, {
-        status: 'running',
-        startedAt: new Date(),
-      });
-
-      // Compute adjacent summaries
-      const prevText = i > 0 ? chunks[i - 1].originalText : undefined;
-      const nextText = i < chunks.length - 1 ? chunks[i + 1].originalText : undefined;
-
-      const chunkPlan: RefinementChunkPlan = {
-        id: chunk.id,
-        manuscriptId: chunk.manuscriptId,
-        sectionId: chunk.sectionId,
-        chunkIndex: chunk.chunkIndex,
-        paragraphIds: JSON.parse(chunk.paragraphIds || '[]'),
-        originalText: chunk.originalText,
-        wordCount: chunk.wordCount,
-        context: {
-          sectionType: (sectionTypeMap.get(chunk.sectionId) || 'body') as any,
-          precedingSectionSummary: prevText ? summarizeAdjacentText(prevText) : undefined,
-          followingSectionSummary: nextText ? summarizeAdjacentText(nextText) : undefined,
-          protectedInventory: {
-            manuscriptId: job.manuscriptId,
-            items: [],
-            createdAt: new Date().toISOString(),
-          },
-        },
-        sharedReferenceMarkers: [],
-      };
-
-      const promptInstructions = buildPrompt(
-        chunkPlan,
-        job.styleProfile as ManuscriptStyleProfile,
-        job.intensity as RefinementIntensity
-      );
-
-      const refineRequest: RefinementRequest = {
-        manuscriptId: job.manuscriptId,
-        chunkId: chunk.id,
-        sectionContext: chunkPlan.context,
-        textToRefine: chunkPlan.originalText,
-        protectedInventory: chunkPlan.context.protectedInventory,
-        styleProfile: job.styleProfile as ManuscriptStyleProfile,
-        instructions: promptInstructions,
-        preferredProvider: currentProvider || (job.primaryProvider as AIProviderName) || 'gemini',
-      };
-
-      let chunkRefinedText = '';
-      let chunkProvider: AIProviderName = currentProvider || 'gemini';
-      let chunkModel = '';
-      let chunkTokens = 0;
-      let isFirstChunkStream = true;
-
-      try {
-        const stream = orchestrator.refineStream(refineRequest);
-
-        for await (const streamChunk of stream) {
-          if (isFirstChunkStream) {
-            isFirstChunkStream = false;
-            chunkProvider = (streamChunk.providerName as AIProviderName) || chunkProvider;
-            chunkModel = streamChunk.modelUsed || 'default';
-
-            if (currentProvider && currentProvider !== chunkProvider) {
-              // Provider failover detected
-              yield {
-                type: 'provider_failover',
-                chunkId: chunk.id,
-                fromProvider: currentProvider,
-                toProvider: chunkProvider,
-                reason: 'Primary provider unavailable or rate-limited; failed over to fallback.',
-              };
-
-              await processingEventRepository.logEvent(
-                job.manuscriptId,
-                'provider_failover',
-                'warning',
-                `Failover from ${currentProvider} to ${chunkProvider} during chunk ${chunk.chunkIndex}.`
-              );
-            }
-
-            currentProvider = chunkProvider;
-
-            yield {
-              type: 'chunk_started',
-              chunkId: chunk.id,
-              chunkIndex: chunk.chunkIndex,
-              providerName: chunkProvider,
-              modelUsed: chunkModel,
-            };
-          }
-
-          if (streamChunk.delta) {
-            chunkRefinedText += streamChunk.delta;
-          }
-          if (streamChunk.tokensSoFar) {
-            chunkTokens = streamChunk.tokensSoFar;
-          }
-
-          yield {
-            type: 'chunk_delta',
-            chunkId: chunk.id,
-            delta: streamChunk.delta,
-            tokensSoFar: chunkTokens,
-          };
-        }
-
-        // Run Number Guard and Flag Detector
-        const numberGuardResult = this.numberGuard.check(chunk.originalText, chunkRefinedText);
-        const flags = detectRefinementFlags({
-          originalText: chunk.originalText,
-          refinedText: chunkRefinedText,
-          chunkId: chunk.id,
-          sectionId: chunk.sectionId,
-          intensity: job.intensity as RefinementIntensity,
-          numberGuardResult,
-        });
-
-        // Determine change level
-        let changeLevel: 'unchanged' | 'minor' | 'major' = 'minor';
-        if (chunkRefinedText.trim() === chunk.originalText.trim()) {
-          changeLevel = 'unchanged';
-        } else {
-          const ratio = calculateSentenceChangeRatio(chunk.originalText, chunkRefinedText);
-          changeLevel = ratio > 0.35 ? 'major' : 'minor';
-        }
-
-        // Update chunk record
-        await refinementRepository.updateChunk(chunk.id, {
-          status: 'completed',
-          refinedText: chunkRefinedText,
-          changeLevel,
-          providerUsed: chunkProvider,
-          modelUsed: chunkModel,
-          tokensUsed: chunkTokens,
-          flags: JSON.stringify(flags),
-          completedAt: new Date(),
-        });
-
-        completedCount++;
-        await refinementRepository.updateJobStatus(jobId, 'running', {
-          completedChunks: completedCount,
-        });
-
-        yield {
-          type: 'chunk_completed',
-          chunkId: chunk.id,
-          chunkIndex: chunk.chunkIndex,
-          sectionId: chunk.sectionId,
-          refinedText: chunkRefinedText,
-          changeLevel,
-          flags,
-        };
-      } catch (err: any) {
-        failedCount++;
-        const errorMessage = err?.message || 'Refinement failed for this chunk';
-        failedChunksSummary.push({ chunkId: chunk.id, reason: errorMessage });
-
-        await refinementRepository.updateChunk(chunk.id, {
-          status: 'failed',
-          errorMessage,
-          completedAt: new Date(),
-        });
-
-        await refinementRepository.updateJobStatus(jobId, 'running', {
-          failedChunks: failedCount,
-        });
-
-        yield {
-          type: 'chunk_failed',
-          chunkId: chunk.id,
-          reason: errorMessage,
-        };
-      }
-    }
-
-    const jobEndTime = new Date();
-    const finalStatus = completedCount > 0 ? 'completed' : 'failed';
-
-    await refinementRepository.updateJobStatus(jobId, finalStatus, {
-      completedAt: jobEndTime,
-    });
-
-    if (finalStatus === 'completed') {
-      const result = await this.getJobResults(jobId);
-      yield {
-        type: 'job_completed',
-        jobId,
-        result,
-      };
-    } else {
-      yield {
-        type: 'job_failed',
-        jobId,
-        reason: 'All chunks in this refinement job failed to process.',
-      };
-    }
-  }
-
-  async getJobStatus(jobId: string): Promise<RefinementJobStatus> {
-    const jobData = await refinementRepository.getJobWithChunks(jobId);
-    if (!jobData) {
-      throw new Error(`Job ${jobId} not found`);
-    }
-
-    const { job, chunks } = jobData;
-    const runningChunk = chunks.find((c) => c.status === 'running');
-    const failedChunks = chunks
-      .filter((c) => c.status === 'failed')
-      .map((c) => ({ chunkId: c.id, reason: c.errorMessage || 'Unknown error' }));
-
-    return {
-      jobId: job.id,
-      manuscriptId: job.manuscriptId,
-      status: job.status,
-      totalChunks: job.totalChunks,
-      completedChunks: job.completedChunks,
-      currentChunkId: runningChunk?.id,
-      currentProvider: (runningChunk?.providerUsed || job.primaryProvider) as AIProviderName,
-      startedAt: job.startedAt ? job.startedAt.toISOString() : job.createdAt.toISOString(),
-      completedAt: job.completedAt ? job.completedAt.toISOString() : undefined,
-      failedChunks,
-    };
-  }
-
-  async getJobResults(jobId: string): Promise<RefinementResult> {
-    const jobData = await refinementRepository.getJobWithChunks(jobId);
-    if (!jobData) {
-      throw new Error(`Job ${jobId} not found`);
-    }
-
-    const { job, chunks } = jobData;
-    if (job.status !== 'completed' && job.completedChunks === 0) {
-      throw new Error('Refinement job is not completed yet');
-    }
-
-    const paragraphs: RefinedParagraph[] = [];
-    const allFlags: RefinementFlag[] = [];
-    let lastProvider = job.primaryProvider || 'gemini';
-    let lastModel = 'default';
-
-    for (const chunk of chunks) {
-      const flags: RefinementFlag[] = chunk.flags ? JSON.parse(chunk.flags) : [];
-      allFlags.push(...flags);
-
-      if (chunk.providerUsed) lastProvider = chunk.providerUsed;
-      if (chunk.modelUsed) lastModel = chunk.modelUsed;
-
-      paragraphs.push({
-        id: chunk.id,
-        sectionId: chunk.sectionId,
-        originalText: chunk.originalText,
-        refinedText: chunk.refinedText || chunk.originalText,
-        changeLevel: (chunk.changeLevel as any) || 'unchanged',
-        flags,
-        providerUsed: chunk.providerUsed || undefined,
-        modelUsed: chunk.modelUsed || undefined,
-      });
-    }
-
-    return {
-      manuscriptId: job.manuscriptId,
-      jobId,
-      refinedParagraphs: paragraphs,
-      styleProfileUsed: job.styleProfile as ManuscriptStyleProfile,
-      intensityUsed: job.intensity as RefinementIntensity,
-      providerName: lastProvider,
-      modelUsed: lastModel,
-      generatedAt: (job.completedAt || new Date()).toISOString(),
-    };
-  }
-
-  async cancelJob(jobId: string): Promise<void> {
-    this.cancelledJobs.add(jobId);
-    await refinementRepository.updateJobStatus(jobId, 'cancelled');
-  }
+export interface HumanizeRunOptions {
+  signal?: AbortSignal;
+  orchestrator?: Pick<AIOrchestrator, 'refineStream'>;
 }
 
-export const refinementEngine = new DefaultRefinementEngine();
+const CONTEXT_WORDS = 60;
+
+function tailWords(text: string, n: number): string {
+  const w = text.trim().split(/\s+/);
+  return w.slice(Math.max(0, w.length - n)).join(' ');
+}
+
+function headWords(text: string, n: number): string {
+  return text.trim().split(/\s+/).slice(0, n).join(' ');
+}
+
+/** Turns provider errors into wording a user can act on. */
+export function describeProviderError(err: any): string {
+  if (err instanceof OrchestrationError) {
+    const errors = err.attemptedProviders.map((p) => p.error).join(' ');
+    if (err.attemptedProviders.length === 0) return 'No AI provider is configured on the server.';
+    if (/rate limit/i.test(errors)) return 'The AI provider is rate-limiting requests right now. Please wait a minute and try again.';
+    if (/auth/i.test(errors)) return 'The AI provider rejected the server credentials. The administrator needs to check the API key.';
+    if (/timed out|timeout/i.test(errors)) return 'The AI provider took too long to respond. Please try again.';
+    if (/circuit/i.test(errors)) return 'The AI provider failed repeatedly in the last minute. Please try again shortly.';
+    return 'The AI provider could not process this part of the text.';
+  }
+  if (err instanceof CancelledError || err?.name === 'AbortError') return 'Cancelled.';
+  return 'Unexpected error while contacting the AI provider.';
+}
+
+export function planChunks(request: HumanizeRequest): RefinementChunkPlan[] {
+  const chunker = new SemanticChunker();
+  const sections = request.sections.filter((s) => !s.isTable && s.content && s.content.trim());
+  const plans: RefinementChunkPlan[] = [];
+  let global = 0;
+  sections.forEach((s, idx) => {
+    const doc: DocumentSection = {
+      id: s.id,
+      type: (s.type as any) || 'unknown',
+      title: s.title,
+      order: idx,
+      content: s.content,
+      children: [],
+      location: { sectionId: s.id, paragraphIndex: 0, charStart: 0, charEnd: s.content.length },
+    };
+    for (const plan of chunker.plan(doc, { manuscriptId: request.documentId, manuscriptTitle: request.title })) {
+      plan.chunkIndex = global++;
+      plan.id = `c${plan.chunkIndex}`;
+      plans.push(plan);
+    }
+  });
+  return plans;
+}
+
+interface AttemptOutcome {
+  text: string;
+  provider?: AIProviderName;
+  model?: string;
+  finishReason?: string;
+}
+
+export async function* humanizeDocument(
+  request: HumanizeRequest,
+  options: HumanizeRunOptions = {}
+): AsyncGenerator<RefinementProgressEvent> {
+  const orch = options.orchestrator || defaultOrchestrator;
+  const signal = options.signal;
+  const jobId = `job_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  const requestedProfile = normalizeProfile(request.profile);
+  const intensity = normalizeIntensity(request.intensity);
+  const plans = planChunks(request);
+
+  let resolvedProfile: TextProfile = requestedProfile;
+  if (requestedProfile === 'auto') {
+    resolvedProfile = detectProfile(request.sections.map((s) => s.content).join('\n\n'));
+  }
+
+  if (plans.length === 0) {
+    yield { type: 'job_failed', jobId, reason: 'There is no text to humanize.' };
+    return;
+  }
+
+  yield { type: 'job_started', jobId, totalChunks: plans.length, resolvedProfile };
+
+  const systemPrompt = buildSystemPrompt(resolvedProfile, intensity);
+  const temperature = getIntensity(intensity).temperature;
+  const results: RefinedParagraph[] = [];
+  let currentProvider: AIProviderName | undefined = request.primaryProvider;
+  let cancelled = false;
+
+  for (let i = 0; i < plans.length; i++) {
+    const plan = plans[i];
+    if (signal?.aborted) {
+      cancelled = true;
+      break;
+    }
+
+    const prev = results[i - 1];
+    const sameSectionPrev = prev && prev.sectionId === plan.sectionId ? prev : undefined;
+    const nextPlan = plans[i + 1];
+    const precedingContext = sameSectionPrev ? tailWords(sameSectionPrev.refinedText, CONTEXT_WORDS) : undefined;
+    const followingContext = nextPlan && nextPlan.sectionId === plan.sectionId ? headWords(nextPlan.originalText, 30) : undefined;
+
+    let attempt = 0;
+    let retryNote: string | undefined;
+    let best: { outcome: AttemptOutcome; issues: IntegrityIssue[] } | null = null;
+    let errorMessage: string | undefined;
+
+    while (attempt < 2) {
+      attempt++;
+      const req: RefinementRequest = {
+        manuscriptId: request.documentId,
+        chunkId: plan.id,
+        systemPrompt,
+        userPrompt: buildUserPrompt({
+          text: plan.originalText,
+          precedingContext,
+          followingContext,
+          sectionTitle: plan.context.sectionTitle,
+          retryNote,
+        }),
+        textToRefine: plan.originalText,
+        temperature: attempt === 1 ? temperature : Math.max(0.3, temperature - 0.2),
+        preferredProvider: currentProvider || request.primaryProvider,
+        signal,
+      };
+
+      const outcome: AttemptOutcome = { text: '' };
+      let started = false;
+      try {
+        for await (const c of orch.refineStream(req)) {
+          if (c.reset) {
+            outcome.text = '';
+            yield { type: 'chunk_reset', chunkId: plan.id, chunkIndex: plan.chunkIndex, reason: 'The provider connection dropped; restarting this part.' };
+            continue;
+          }
+          if (c.providerName && c.providerName !== outcome.provider) {
+            if (currentProvider && c.providerName !== currentProvider) {
+              yield {
+                type: 'provider_failover',
+                chunkId: plan.id,
+                fromProvider: currentProvider,
+                toProvider: c.providerName,
+                reason: `${currentProvider} was unavailable; switched to ${c.providerName}.`,
+              };
+            }
+            outcome.provider = c.providerName;
+            currentProvider = c.providerName;
+          }
+          if (c.modelUsed) outcome.model = c.modelUsed;
+          if (c.finishReason) outcome.finishReason = c.finishReason;
+          if (!started) {
+            started = true;
+            yield {
+              type: 'chunk_started',
+              chunkId: plan.id,
+              chunkIndex: plan.chunkIndex,
+              sectionId: plan.sectionId,
+              attempt,
+              providerName: outcome.provider || currentProvider || 'gemini',
+              modelUsed: outcome.model || '',
+            };
+          }
+          if (c.delta) {
+            outcome.text += c.delta;
+            yield { type: 'chunk_delta', chunkId: plan.id, delta: c.delta, tokensSoFar: c.tokensSoFar };
+          }
+        }
+      } catch (err: any) {
+        if (signal?.aborted || err instanceof CancelledError) {
+          cancelled = true;
+          break;
+        }
+        errorMessage = describeProviderError(err);
+        break;
+      }
+
+      outcome.text = sanitizeOutput(outcome.text, plan.originalText);
+      const issues = validateRewrite(plan.originalText, outcome.text, { intensity, finishReason: outcome.finishReason });
+      const severity = worstSeverity(issues);
+      const candidate = { outcome, issues };
+
+      // Prefer the attempt with the less severe problems
+      const rank = (s: ReturnType<typeof worstSeverity>) => (s === 'critical' ? 3 : s === 'major' ? 2 : s === 'minor' ? 1 : 0);
+      if (!best || rank(severity) < rank(worstSeverity(best.issues)) ||
+          (rank(severity) === rank(worstSeverity(best.issues)) && issues.length < best.issues.length)) {
+        best = candidate;
+      }
+
+      if (severity === 'critical' || severity === 'major') {
+        if (attempt < 2) {
+          retryNote = buildRetryNote(issues);
+          yield { type: 'chunk_reset', chunkId: plan.id, chunkIndex: plan.chunkIndex, reason: 'Checking the rewrite found a problem; retrying this part with stricter instructions.' };
+          continue;
+        }
+      }
+      break;
+    }
+
+    if (cancelled) break;
+
+    let status: ChunkStatus;
+    let refinedText: string;
+    let issues: IntegrityIssue[] = [];
+    if (!best) {
+      status = 'failed';
+      refinedText = plan.originalText;
+    } else {
+      issues = best.issues;
+      const sev = worstSeverity(issues);
+      if (sev === 'critical') {
+        status = issues.some((x) => x.code === 'empty_output' || x.code === 'refusal_or_meta') && !issues.some((x) => x.code === 'numbers_changed') ? 'failed' : 'reverted';
+        refinedText = plan.originalText;
+        if (status === 'failed') errorMessage = errorMessage || 'The AI model did not return usable text for this part.';
+      } else if (issues.some((x) => x.code === 'unchanged')) {
+        status = 'unchanged';
+        refinedText = plan.originalText;
+        issues = issues.filter((x) => x.code === 'unchanged');
+      } else {
+        status = 'changed';
+        refinedText = best.outcome.text;
+      }
+    }
+
+    const flags: RefinementFlag[] = issues.map((x) => ({
+      type: x.code,
+      severity: x.severity,
+      message: x.details ? `${x.message} (${x.details.join('; ')})` : x.message,
+    }));
+    const ratio = status === 'changed' ? calculateSentenceChangeRatio(plan.originalText, refinedText) : 0;
+
+    const chunkResult: RefinedParagraph = {
+      id: plan.id,
+      chunkIndex: plan.chunkIndex,
+      sectionId: plan.sectionId,
+      originalText: plan.originalText,
+      refinedText,
+      joinBefore: plan.joinBefore,
+      status,
+      changeLevel: status !== 'changed' ? 'unchanged' : ratio > 0.35 ? 'major' : 'minor',
+      flags,
+      attempts: attempt,
+      providerUsed: best?.outcome.provider,
+      modelUsed: best?.outcome.model,
+      error: status === 'failed' ? errorMessage || 'Processing failed.' : status === 'reverted' ? 'The rewrite would have changed facts or content, so the original text was kept.' : undefined,
+    };
+    results.push(chunkResult);
+    yield { type: 'chunk_completed', chunk: chunkResult };
+  }
+
+  const summary = {
+    totalChunks: plans.length,
+    changed: results.filter((r) => r.status === 'changed').length,
+    unchanged: results.filter((r) => r.status === 'unchanged').length,
+    reverted: results.filter((r) => r.status === 'reverted').length,
+    failed: results.filter((r) => r.status === 'failed').length + (plans.length - results.length),
+    warnings: results.reduce((n, r) => n + (r.status === 'changed' ? r.flags.length : 0), 0),
+  };
+
+  if (cancelled && results.length === 0) {
+    yield { type: 'job_failed', jobId, reason: 'Cancelled before any text was processed.' };
+    return;
+  }
+  if (summary.changed + summary.unchanged + summary.reverted === 0) {
+    const reason = results.find((r) => r.error)?.error || 'No part of the text could be processed.';
+    yield { type: 'job_failed', jobId, reason };
+    return;
+  }
+
+  const sectionTexts: Record<string, string> = {};
+  for (const r of results) {
+    sectionTexts[r.sectionId] = (sectionTexts[r.sectionId] ?? '') + (sectionTexts[r.sectionId] === undefined ? '' : r.joinBefore || '\n\n') + r.refinedText;
+  }
+  const lastWithProvider = [...results].reverse().find((r) => r.providerUsed);
+
+  const result: RefinementResult = {
+    manuscriptId: request.documentId,
+    jobId,
+    refinedParagraphs: results,
+    sectionTexts,
+    styleProfileUsed: requestedProfile,
+    resolvedProfile,
+    intensityUsed: intensity,
+    providerName: lastWithProvider?.providerUsed || currentProvider || 'unknown',
+    modelUsed: lastWithProvider?.modelUsed || 'unknown',
+    summary,
+    cancelled: cancelled || undefined,
+    generatedAt: new Date().toISOString(),
+  };
+  yield { type: 'job_completed', jobId, result };
+}

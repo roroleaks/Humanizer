@@ -121,11 +121,14 @@ async function runPhase3Verification() {
     jitterRatio: 0.25,
   });
 
-  const rateLimitErr = new RateLimitError('openai');
+  // Generic transient errors use the short schedule; rate limits have their own longer schedule
+  // (asserted in tests/orchestrator-regressions.ts).
+  const rateLimitErr = new ProviderUnavailableError('openai', 'temporarily unavailable');
   const authErr = new AuthenticationError('openai');
 
-  assert(retryPolicy.shouldRetry(rateLimitErr, 1) === true, 'RetryPolicy allows retry 1 for RateLimitError');
+  assert(retryPolicy.shouldRetry(rateLimitErr, 1) === true, 'RetryPolicy allows retry 1 for a transient error');
   assert(retryPolicy.shouldRetry(rateLimitErr, 3) === false, 'RetryPolicy disallows retry 3 (exceeds maxRetries=3)');
+  assert(retryPolicy.shouldRetry(new RateLimitError('openai'), 3) === true, 'RetryPolicy allows more attempts for rate limits');
   assert(retryPolicy.shouldRetry(authErr, 1) === false, 'RetryPolicy disallows retry for AuthenticationError (non-retryable)');
 
   const delay1 = retryPolicy.nextDelayMs(1, rateLimitErr);
@@ -201,6 +204,7 @@ async function runPhase3Verification() {
 
   const cb = new InMemoryCircuitBreaker();
   const orchestratorInstance = new DefaultAIOrchestrator({
+    autoRegister: false,
     primaryProvider: 'openai',
     fallbackProviders: ['gemini'],
     circuitBreaker: cb,
@@ -234,6 +238,7 @@ async function runPhase3Verification() {
   });
 
   const orchestratorRetry = new DefaultAIOrchestrator({
+    autoRegister: false,
     primaryProvider: 'openai',
     fallbackProviders: ['gemini'],
     circuitBreaker: new InMemoryCircuitBreaker(),
@@ -265,6 +270,7 @@ async function runPhase3Verification() {
   });
 
   const orchestratorFailover = new DefaultAIOrchestrator({
+    autoRegister: false,
     primaryProvider: 'openai',
     fallbackProviders: ['gemini'],
     circuitBreaker: new InMemoryCircuitBreaker(),
@@ -286,6 +292,7 @@ async function runPhase3Verification() {
   });
 
   const orchestratorAllFail = new DefaultAIOrchestrator({
+    autoRegister: false,
     primaryProvider: 'openai',
     fallbackProviders: ['gemini'],
     circuitBreaker: new InMemoryCircuitBreaker(),
@@ -306,6 +313,7 @@ async function runPhase3Verification() {
   // 8. Streaming Support & Initial Disclosure Chunk
   console.log('\n--- 8. Testing Streaming & Initial Provider Disclosure Chunk ---');
   const streamingOrchestrator = new DefaultAIOrchestrator({
+    autoRegister: false,
     primaryProvider: 'openai',
     fallbackProviders: ['gemini'],
     circuitBreaker: new InMemoryCircuitBreaker(),
@@ -340,6 +348,7 @@ async function runPhase3Verification() {
   });
 
   const orchestratorTtfbTimeout = new DefaultAIOrchestrator({
+    autoRegister: false,
     primaryProvider: 'openai',
     fallbackProviders: ['gemini'],
     circuitBreaker: new InMemoryCircuitBreaker(),

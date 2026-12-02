@@ -1,172 +1,123 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
-import { ShieldCheck, RefreshCw, Loader2, Info } from 'lucide-react';
-import { PageHeader } from '@/components/shared';
-import { ProviderHealthCard, OrchestrationSummary, ProviderItemData } from '@/components/providers';
-import { AIProviderName } from '@/contracts/ai-provider';
+import React, { useEffect, useState } from 'react';
+import { Loader2, RefreshCw } from 'lucide-react';
+import { PageHeader } from '@/components/shared/page-header';
+import { cn } from '@/lib/utils';
 
-interface ProvidersApiResponse {
-  providers: ProviderItemData[];
-  orchestration: {
-    primary: AIProviderName;
-    fallbacks: AIProviderName[];
-  };
+interface ProviderRow {
+  name: string;
+  displayName: string;
+  model: string;
+  configured: boolean;
+  health: { status: 'healthy' | 'degraded' | 'unavailable'; lastCheckedAt: string; latencyMs?: number; notes?: string } | null;
+  circuitState: string;
+  dataPolicyUrl: string | null;
+}
+interface Payload {
+  providers: ProviderRow[];
+  orchestration: { primary: string | null; fallbacks: string[] };
 }
 
-export default function ProvidersPage() {
-  const [data, setData] = useState<ProvidersApiResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [refreshError, setRefreshError] = useState<string | null>(null);
+const HEALTH_STYLE: Record<string, string> = {
+  healthy: 'bg-integrity-passBackground text-integrity-pass border-integrity-passBorder',
+  degraded: 'bg-integrity-warningBackground text-integrity-warning border-integrity-warningBorder',
+  unavailable: 'bg-integrity-failBackground text-integrity-fail border-integrity-failBorder',
+};
 
-  async function loadProvidersData() {
-    try {
-      const res = await fetch('/api/providers');
-      if (res.ok) {
-        const json = await res.json();
-        setData(json);
-      }
-    } catch (err) {
-      console.error('Failed to load AI providers telemetry', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }
+export default function ProvidersPage() {
+  const [data, setData] = useState<Payload | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
-    loadProvidersData();
+    fetch('/api/providers')
+      .then(async (r) => (r.ok ? setData(await r.json()) : setError('Provider status could not be loaded.')))
+      .catch(() => setError('Provider status could not be loaded.'));
   }, []);
 
-  async function handleRefreshHealth() {
-    setIsRefreshing(true);
-    setRefreshError(null);
+  async function refresh() {
+    setRefreshing(true);
+    setError(null);
     try {
-      const res = await fetch('/api/providers/health-check', { method: 'POST' });
-      if (!res.ok) {
-        const errJson = await res.json();
-        throw new Error(errJson.error || 'Health check failed');
-      }
-      const json = await res.json();
-      setData(json);
-    } catch (err: any) {
-      setRefreshError(err?.message || 'Rate limited or health check failed');
+      const r = await fetch('/api/providers/health-check', { method: 'POST' });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.message || 'Health check failed.');
+      setData(j);
+    } catch (e: any) {
+      setError(e?.message || 'Health check failed.');
     } finally {
-      setIsRefreshing(false);
+      setRefreshing(false);
     }
   }
 
-  const primaryName = data?.orchestration.primary || process.env.NEXT_PUBLIC_SH_AI_PRIMARY_PROVIDER || 'openai';
-  const fallbackStr = data?.orchestration.fallbacks?.join(',') || process.env.NEXT_PUBLIC_SH_AI_FALLBACK_PROVIDERS || 'gemini,anthropic';
+  const configured = data?.providers.filter((p) => p.configured) || [];
 
   return (
-    <div className="space-y-8">
+    <>
       <PageHeader
-        title="AI Providers"
-        subtitle="Manage integrated language model adapters, latency monitoring, failover orchestration, and privacy governance."
-        chips={[
-          <span
-            key="count"
-            className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-brand-navyPrimary border border-slate-200"
-          >
-            4 adapters integrated
-          </span>,
-          <span
-            key="primary"
-            className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200"
-          >
-            Primary: {primaryName}
-          </span>,
-        ]}
+        title="AI providers"
+        subtitle="Which AI services this server can use. Keys are set by the site administrator; you never need your own."
         actions={[
-          <button
-            key="refresh"
-            type="button"
-            disabled={isRefreshing}
-            onClick={handleRefreshHealth}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-lg bg-teal-accent text-white hover:bg-teal-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-teal-accent transition-all shadow-sm disabled:opacity-50"
-          >
-            {isRefreshing ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <RefreshCw className="w-3.5 h-3.5" />
-            )}
-            <span>{isRefreshing ? 'Probing...' : 'Refresh Health'}</span>
+          <button key="r" type="button" onClick={refresh} disabled={refreshing} className="inline-flex items-center gap-2 h-11 px-4 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50">
+            {refreshing ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="w-4 h-4" aria-hidden="true" />}
+            Check now
           </button>,
         ]}
       />
-
-      {/* Privacy Disclosure Banner */}
-      <div className="p-4 rounded-xl bg-teal-50 border border-teal-200 text-xs text-teal-900 flex items-start gap-3">
-        <Info className="w-4 h-4 text-teal-accent flex-shrink-0 mt-0.5" />
-        <div className="leading-relaxed">
-          <strong>Privacy Notice:</strong> During refinement (Phase 4 onward), your manuscript content will be transmitted exclusively to the active provider selected below. No customer manuscript content is ever logged in operational telemetry or used for model training. See <Link href="/help#privacy" className="underline font-bold">Privacy Policy</Link>.
-        </div>
-      </div>
-
-      {refreshError && (
-        <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
-          {refreshError}
+      {error && <p role="alert" className="mb-4 text-[15px] text-integrity-fail">{error}</p>}
+      {!data ? (
+        !error && <p className="text-slate-600">Loading…</p>
+      ) : (
+        <div className="space-y-6">
+          <section className="bg-white border border-slate-200 rounded-xl p-5">
+            <h2 className="text-lg font-bold text-slate-900">Order of use</h2>
+            {configured.length === 0 ? (
+              <p className="mt-1 text-[15px] text-integrity-fail">No AI provider is configured, so texts cannot be humanized.</p>
+            ) : (
+              <p className="mt-1 text-[15px] text-slate-700">
+                Texts are sent to <strong>{data.providers.find((p) => p.name === data.orchestration.primary)?.displayName}</strong> first.
+                {data.orchestration.fallbacks.length > 0
+                  ? ` If it fails, the next configured provider is used: ${data.orchestration.fallbacks.map((f) => data.providers.find((p) => p.name === f)?.displayName).join(', ')}. The result shows which provider was used.`
+                  : ' No backup provider is configured.'}
+              </p>
+            )}
+          </section>
+          <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {data.providers.map((p) => (
+              <li key={p.name} className={cn('bg-white border rounded-xl p-5', p.configured ? 'border-slate-200' : 'border-slate-200 opacity-80')}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-lg font-semibold text-slate-900">{p.displayName}</h3>
+                    <p className="text-[15px] text-slate-700">Model: <code className="text-sm bg-slate-100 rounded px-1.5 py-0.5">{p.model}</code></p>
+                  </div>
+                  <span className={cn('text-sm font-semibold border rounded-full px-2.5 py-0.5 whitespace-nowrap', p.configured ? 'bg-teal-light text-teal-hover border-teal-200' : 'bg-slate-100 text-slate-700 border-slate-300')}>
+                    {p.configured ? 'Configured' : 'Not configured'}
+                  </span>
+                </div>
+                {p.configured && (
+                  <p className="mt-3 text-[15px] text-slate-700 flex flex-wrap items-center gap-2">
+                    Status:
+                    {p.health ? (
+                      <span className={cn('text-sm font-semibold border rounded-full px-2.5 py-0.5', HEALTH_STYLE[p.health.status])}>{p.health.status}</span>
+                    ) : (
+                      <span>not checked</span>
+                    )}
+                    {p.health?.latencyMs !== undefined && <span className="text-sm text-slate-600">{p.health.latencyMs} ms</span>}
+                    {p.health?.lastCheckedAt && <span className="text-sm text-slate-600">· {new Date(p.health.lastCheckedAt).toLocaleTimeString()}</span>}
+                  </p>
+                )}
+                {p.health?.notes && p.health.status !== 'healthy' && <p className="mt-1 text-sm text-slate-600">{p.health.notes}</p>}
+                {p.dataPolicyUrl && (
+                  <a href={p.dataPolicyUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-[15px] text-teal-accent hover:text-teal-hover underline underline-offset-2">
+                    Provider data policy
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
-
-      {/* Orchestration Summary Banner */}
-      <OrchestrationSummary
-        primaryProvider={primaryName}
-        fallbackProviders={fallbackStr}
-      />
-
-      {/* Provider Health Cards Grid */}
-      <section className="space-y-4">
-        <div>
-          <h2 className="text-lg font-bold text-brand-navyPrimary">
-            Configured AI Model Adapters
-          </h2>
-          <p className="text-xs text-neutral-gray mt-0.5">
-            Decoupled adapter interfaces adhering to the unified StreamingAIProviderAdapter specification.
-          </p>
-        </div>
-
-        {isLoading ? (
-          <div className="p-12 text-center text-xs text-neutral-gray bg-white rounded-xl border border-slate-200">
-            Loading provider telemetry and probing endpoints...
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {data?.providers.map((provider) => (
-              <ProviderHealthCard
-                key={provider.name}
-                provider={provider}
-                isPrimary={provider.name === primaryName}
-              />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Privacy & Governance Notice Card */}
-      <section className="p-6 rounded-2xl bg-white border border-surface-borderSubtle shadow-subtle space-y-3">
-        <div className="flex items-center gap-2 text-brand-navyPrimary">
-          <ShieldCheck className="w-5 h-5 text-teal-accent" aria-hidden="true" />
-          <h3 className="text-sm font-bold uppercase tracking-wider">
-            Third-Party Data Governance & Model Training Prohibition
-          </h3>
-        </div>
-
-        <p className="text-xs text-neutral-textSecondary leading-relaxed">
-          Scientific manuscripts are transmitted strictly to the actively selected AI provider via encrypted server-side route handlers. Under no circumstances are customer manuscripts used to train or fine-tune public foundation models. If a network failover occurs, the platform discloses the switch to the author immediately.
-        </p>
-
-        <div className="pt-1">
-          <Link
-            href="/help#privacy"
-            className="text-xs font-semibold text-teal-accent hover:text-teal-hover underline"
-          >
-            Review Full Scientific Integrity &amp; Privacy Architecture &rarr;
-          </Link>
-        </div>
-      </section>
-    </div>
+    </>
   );
 }

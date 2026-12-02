@@ -1,149 +1,59 @@
-# Humanizer
+# Humanizero
 
-**Scientific Humanizer – Premium Academic Writing Intelligence Platform**
+Humanizero rewrites AI-generated text so it reads like a person wrote it, while keeping its meaning, facts, numbers, quotations, citations, names, point of view and formatting.
 
-A full‑stack, TypeScript‑first application that provides deterministic, chunk‑based manuscript refinement with AI‑provider failover, consent handling, and a rich UI for configuration and live progress monitoring.
+It is general-purpose: articles and essays, academic and scientific writing, business email, personal and reflective writing, stories, social posts, educational and technical content.
 
----
+Live: https://humanizer-orcin.vercel.app
 
-## Table of Contents
-1. [Overview](#overview)
-2. [Features](#features)
-3. [Prerequisites](#prerequisites)
-4. [Installation](#installation)
-5. [Configuration](#configuration)
-6. [Running the Application](#running-the-application)
-7. [API Reference](#api-reference)
-8. [UI Overview](#ui-overview)
-9. [Testing](#testing)
-10. [Contributing](#contributing)
-11. [License](#license)
+## How it works
 
----
-
-## Overview
-
-Humanizer implements **Phase 4** of the Scientific Humanizer roadmap. It takes a scientific manuscript, asks the user for consent, lets the user configure style and intensity, then streams refined text from a selectable LLM provider while preserving numbers, protected inventory items, and providing real‑time flags.
-
-The system is built with **Next.js 14**, **TypeScript**, **Drizzle ORM** (SQLite), and a modular **AI Orchestrator** that supports OpenAI, Anthropic, Gemini, and OpenAI‑compatible adapters.
-
----
-
-## Features
-- **Two‑pass deterministic semantic chunking** (`src/modules/refinement-engine/chunker.ts`).
-- **Adjacency summarizer** for cross‑chunk context (`adjacent-summarizer.ts`).
-- **Prompt builder** combines base template, style profiles, intensity pre‑ambles, protected‑inventory pre‑amble, and optional injection (`prompt-builder.ts`).
-- **Number guard** that protects numerical values from accidental alteration.
-- **Flag detector** for ambiguous meaning, unsupported claims, style deviation, and protected‑item touches.
-- **Streaming refinement engine** with provider failover, timeout handling, and SSE UI integration.
-- **Consent modal** enforcing privacy before any manuscript data leaves the server.
-- **Configuration drawer** (style, intensity, primary provider). 
-- **Progress view** showing per‑chunk events, provider name, model, and cancel button.
-- **Results view** with flags panel and disabled Phase 5/6 controls.
-- **Refinement status badges** on manuscript list view.
-- **SQLite schema** for jobs, chunks, and consent timestamps (`drizzle/schema`).
-
----
-
-## Prerequisites
-- **Node.js 20+**
-- **pnpm** (or npm, but pnpm is recommended)
-- **SQLite3** (bundled with `better-sqlite3`)
-- API keys for at least one AI provider (OpenAI, Anthropic, or Gemini) if you want to run real refinements. Without keys the consent modal will block refinement gracefully.
-
----
-
-## Installation
-```bash
-# Clone the repository (once you have pushed it to GitHub)
- git clone https://github.com/<YOUR_USERNAME>/Humanizer.git
- cd Humanizer
-
-# Install dependencies
- pnpm install   # or `npm ci`
-```
-
----
+1. **Intake** (`/api/intake/{text,docx,pdf,url}`) parses the input into sections and returns them to the browser. Nothing is stored on the server; uploads are limited to 4 MB / about 15 pages, and web pages are fetched behind an SSRF guard.
+2. **Humanize** (`POST /api/humanize`, Server-Sent Events) is stateless. The browser sends the document with explicit consent; the server:
+   - splits it into ~400–600-word chunks at paragraph boundaries (`src/modules/refinement-engine/chunker.ts`);
+   - builds a general-purpose editing prompt for the chosen **type of writing** (auto-detect, general, academic, scientific, business, personal, story, social, technical, educational) and **intensity** (light, balanced, thorough) (`profiles.ts`, `prompt-builder.ts`);
+   - streams each chunk through the AI orchestrator (Gemini, OpenAI, Anthropic or an OpenAI-compatible endpoint, with failover);
+   - checks every rewrite (`output-validator.ts`) for changed/added numbers, citations, quotes and links, lost names or first-person voice, lost formatting, invented evidence claims, refusals, leaked prompt markup and unchanged output, and notes removed negations, hedges and conditions;
+   - retries once with a corrective instruction; if facts would still change, the original wording is kept and the user is told why.
+3. **Results** are stored only in the browser (localStorage), shown side by side with per-part status and review notes, and can be copied or exported to Word (`POST /api/export/docx`).
 
 ## Configuration
-Create a `.env.local` (or copy `.env.example`) and set the required variables:
-```dotenv
-# AI provider keys – optional but required for real streaming
-SH_AI_OPENAI_API_KEY=YOUR_OPENAI_KEY
-SH_AI_GEMINI_API_KEY=YOUR_GEMINI_KEY
-SH_AI_ANTHROPIC_API_KEY=YOUR_ANTHROPIC_KEY
-SH_AI_OPENAI_COMPATIBLE_API_KEY=YOUR_COMPATIBLE_KEY
-SH_AI_OPENAI_COMPATIBLE_BASE_URL=https://your-compatible-endpoint.com/v1
 
-# Orchestrator tuning (optional)
-SH_AI_PRIMARY_PROVIDER=openai
-SH_AI_FALLBACK_PROVIDERS=gemini,anthropic
-SH_AI_TTFB_TIMEOUT_MS=15000
-SH_AI_INTERCHUNK_TIMEOUT_MS=10000
-SH_AI_TIMEOUT_MS=60000
-```
+Copy `.env.example` to `.env.local`. At least one provider key is required; without one, the app reports that no provider is configured.
 
----
+| Variable | Purpose |
+|---|---|
+| `SH_AI_GEMINI_API_KEY`, `SH_AI_OPENAI_API_KEY`, `SH_AI_ANTHROPIC_API_KEY` | Provider keys (server-side only) |
+| `SH_AI_OPENAI_COMPATIBLE_BASE_URL`, `SH_AI_OPENAI_COMPATIBLE_API_KEY` | Custom OpenAI-compatible endpoint |
+| `SH_AI_*_DEFAULT_MODEL` | Model per provider (defaults: `gemini-3.5-flash-lite`, `gpt-4o`, `claude-opus-5-5`) |
+| `SH_AI_PRIMARY_PROVIDER`, `SH_AI_FALLBACK_PROVIDERS` | Provider order (defaults to the configured providers) |
+| `SH_MAX_WORDS` | Per-request word limit (default 7500) |
+| `SH_HUMANIZE_PER_MINUTE`, `SH_RATE_LIMIT_PER_MINUTE` | Best-effort per-instance rate limits |
 
-## Running the Application
+## Development
+
 ```bash
-# Development server with hot reload
- pnpm dev   # or `npm run dev`
-
-# Production build
- pnpm build && pnpm start
+npm ci
+npm run dev
 ```
-The app will be reachable at `http://localhost:3000`.
-
----
-
-## API Reference
-| Method | Path | Description |
-|--------|------|-------------|
-| `POST` | `/api/manuscripts/:id/consent` | Record user consent before refinement. |
-| `POST` | `/api/manuscripts/:id/refine` | Plan a refinement job (style, intensity, provider). |
-| `GET`  | `/api/manuscripts/:id/refine/status` | Retrieve `RefinementJobStatus`. |
-| `GET`  | `/api/manuscripts/:id/refine/stream` | Server‑Sent Events stream of `RefinementProgressEvent`. |
-| `GET`  | `/api/manuscripts/:id/refine/results` | Final `RefinementResult` after completion. |
-| `GET`  | `/api/manuscripts/:id` | Get manuscript metadata (including `refinementConsentAt`). |
-
----
-
-## UI Overview
-- **Manuscripts list** – shows each manuscript with a refinement status badge (Pending, Refining, Completed, Failed).
-- **Manuscript detail page** – consent modal appears if consent not yet recorded; otherwise the **Refinement Config Drawer** (style, intensity, provider) is available.
-- **Refinement progress view** – live streaming text, per‑chunk progress bars, provider/model labels, and a cancel button.
-- **Results view** – displays refined manuscript, flags panel, and disabled Phase 5/6 actions.
-
----
 
 ## Testing
 
-The verification suite consists of TypeScript scripts (`tests/verify-phase*.ts` and `tests/test-refinement-e2e.ts`) executed directly via `tsx`.
-
 ```bash
-# Run the full verification suite serially
-npm test        # (pnpm test also works equivalently)
-
-# Lint & type-check
-npm run lint && npm run type-check
-
-# Run the end-to-end refinement test individually
-npx tsx tests/test-refinement-e2e.ts
+npm test            # engine, validator, orchestrator, parsers, export and API route tests (no network)
+npm run type-check
+npm run lint
+npm run build
 ```
 
-All tests pass without external AI-provider credentials (integration probes self-skip gracefully when keys are absent).
+Unit tests never call real AI providers. Live quality checks are run against a deployment with `audit/harness.py` (not committed).
 
----
+## Privacy
 
-## Contributing
-Contributions are welcome! Please open an issue or PR. Follow the existing coding conventions (strict TypeScript, ESLint, no unused imports). When adding new AI adapters, respect the `CredentialSource` abstraction and register adapters only when credentials are present.
-
----
+- The server keeps no copy of uploaded files, pasted text or results.
+- Text is sent to the configured third-party AI provider for rewriting; that provider's data policy applies.
+- Documents are saved in the user's browser and can be deleted at any time.
 
 ## License
-MIT License – see `LICENSE` file.
 
----
-
-*Generated from the Phase 4 implementation of the Scientific Humanizer.*
+All rights reserved © Dr. Raouf Roshdy.

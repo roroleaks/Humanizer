@@ -1,16 +1,15 @@
-# Refinement Engine Module
+# Humanization Engine
 
-## Responsibility
-Responsible for scientific manuscript refinement orchestration:
-- Decomposing sections into coherent refinement chunks.
-- Applying contextual prompts tailored to the specified `ManuscriptStyleProfile`.
-- Orchestrating LLM calls via the `ai-orchestrator` module.
-- Structuring output into paragraph-level revisions with change metrics (`minor`, `major`, `unchanged`).
-- Flagging ambiguous meanings and suspected factual claims for author inspection.
+Stateless pipeline used by `POST /api/humanize`:
 
-## Public Interface
-- `refineManuscriptStub(document: ParsedDocument, profile: ManuscriptStyleProfile): Promise<RefinementResult>`: Phase 0 typed stub. Real refinement logic will be implemented in Phase 5.
+1. `planChunks` splits each section into ~400–600-word chunks at paragraph boundaries
+   (over-long paragraphs are split at sentences into equal parts and re-joined with a space).
+2. `buildSystemPrompt` / `buildUserPrompt` create a general-purpose humanizer prompt for the
+   selected text profile (`profiles.ts`) and intensity. The text is sent once, inside `<text>` tags.
+3. Each chunk streams through the AI orchestrator. The output is sanitized and checked by
+   `validateRewrite` (numbers, citations, quotes, URLs, names, point of view, formatting,
+   invented evidence, refusals, leaked prompt markup, unchanged output, negations/hedges/conditions).
+4. Critical or major issues trigger one corrective retry. If critical issues remain, the original
+   text is kept (`reverted`); the browser is told exactly why.
 
-## Boundary Rules
-- **May import from:** `src/contracts/`, `src/lib/`, `src/modules/ai-orchestrator`, `src/modules/document-parser` (read-only)
-- **FORBIDDEN to import from:** `src/modules/integrity-validator`, `src/modules/docx-generator`.
+Nothing is stored on the server.

@@ -6,8 +6,6 @@
  * and high-level orchestrator contracts.
  */
 
-import { DocumentSectionContext, ManuscriptStyleProfile } from './refinement';
-import { ProtectedInventory } from './scientific-integrity';
 
 /**
  * Recognized AI provider identifiers.
@@ -48,14 +46,20 @@ export interface ProviderHealth {
  * Input request payload submitted to an AI provider adapter.
  */
 export interface RefinementRequest {
+  /** Opaque id of the humanization job (never contains user text). */
   manuscriptId: string;
   chunkId: string;
-  sectionContext: DocumentSectionContext;
+  /** Editing rules (system / developer message). */
+  systemPrompt: string;
+  /** Task message containing the delimited text and continuity context. */
+  userPrompt: string;
+  /** Raw text being rewritten (used for validation and diagnostics only). */
   textToRefine: string;
-  protectedInventory: ProtectedInventory;
-  styleProfile: ManuscriptStyleProfile;
-  instructions: string;
+  temperature?: number;
+  maxOutputTokens?: number;
   preferredProvider?: AIProviderName;
+  /** Aborts the provider call when the user cancels or disconnects. */
+  signal?: AbortSignal;
 }
 
 /**
@@ -80,6 +84,13 @@ export interface RefinementChunk {
   providerName?: AIProviderName;
   modelUsed?: string;
   streaming?: 'native' | 'simulated';
+  /**
+   * Emitted by the orchestrator when a stream that already produced text fails and is
+   * retried or failed over: consumers must discard everything received so far.
+   */
+  reset?: boolean;
+  /** Provider finish reason on the final chunk, e.g. 'stop', 'length', 'max_tokens', 'safety'. */
+  finishReason?: string;
 }
 
 /**
@@ -166,6 +177,13 @@ export class MissingCredentialError extends Error {
 /**
  * Thrown when all primary and fallback providers have failed in the orchestration chain.
  */
+export class CancelledError extends Error {
+  constructor() {
+    super('Request cancelled');
+    this.name = 'CancelledError';
+  }
+}
+
 export class OrchestrationError extends Error {
   constructor(
     public attemptedProviders: Array<{ name: AIProviderName; error: string }>,

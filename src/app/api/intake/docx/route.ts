@@ -1,152 +1,38 @@
-import { NextRequest, NextResponse } from 'next/server';
-import path from 'path';
+import { NextRequest } from 'next/server';
 import { parseDocx } from '@/modules/document-parser/docx-parser';
-import { manuscriptRepository, processingEventRepository } from '@/lib/storage/repositories';
-import { IntakeResponse } from '@/contracts/manuscript';
-import { rateLimiter } from '@/lib/rate-limiter';
-import { getStorageRoot } from '@/lib/storage-path';
+import { MAX_UPLOAD_BYTES, buildIntakeResponse, checkIntakeRateLimit, intakeError, mapIntakeException } from '@/lib/intake';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
-export async function POST(req: NextRequest): Promise<NextResponse> {
-  const manuscriptId = crypto.randomUUID();
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || '127.0.0.1';
-  const rateLimit = rateLimiter.check(ip);
+/** Parses an uploaded .docx file and returns its text to the browser. Nothing is stored on the server. */
+export async function POST(req: NextRequest) {
+  const limited = checkIntakeRateLimit(req);
+  if (limited) return limited;
 
-  if (!rateLimit.allowed) {
-    return NextResponse.json(
-      {
-        manuscriptId,
-        status: 'failed',
-        pageCount: 0,
-        pageCountConfidence: 'estimated',
-        sectionCount: 0,
-        wordCount: 0,
-        ocrUsed: false,
-        errors: [{ code: 'RATE_LIMIT_EXCEEDED', message: 'Rate limit exceeded. Maximum 20 requests per minute.' }],
-      } satisfies IntakeResponse,
-      { status: 429 }
-    );
+  let file: File | null = null;
+  try {
+    const form = await req.formData();
+    file = form.get('file') as File | null;
+  } catch {
+    return intakeError('BAD_REQUEST', 'The upload could not be read. Files must be smaller than 4 MB.', 400);
+  }
+  if (!file) return intakeError('FILE_MISSING', 'Choose a file to upload.', 400);
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return intakeError('FILE_TOO_LARGE', 'The file is larger than 4 MB. Paste the text instead or upload a smaller file.', 413);
+  }
+  if (!/\.docx$/i.test(file.name)) {
+    return intakeError('UNSUPPORTED_TYPE', 'Only .docx files are accepted here.', 415);
   }
 
   try {
-    const formData = await req.formData();
-    const file = formData.get('file') as File | null;
-    const styleProfile = (formData.get('styleProfile') as string) || 'original_research';
-    const primaryProvider = (formData.get('primaryProvider') as string) || 'anthropic';
-
-    if (!file) {
-      return NextResponse.json(
-        {
-          manuscriptId,
-          status: 'failed',
-          pageCount: 0,
-          pageCountConfidence: 'estimated',
-          sectionCount: 0,
-          wordCount: 0,
-          ocrUsed: false,
-          errors: [{ code: 'FILE_MISSING', message: 'No file was provided in the upload payload.' }],
-        } satisfies IntakeResponse,
-        { status: 400 }
-      );
-    }
-
-    const arrayBuffer = await file.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-
-    // Parse DOCX
-    const parsed = await parseDocx({
-      manuscriptId,
-      buffer,
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const parsed = await parseDocx({ manuscriptId: crypto.randomUUID(), buffer, originalFilename: file.name });
+    return await buildIntakeResponse(parsed, {
       originalFilename: file.name,
-    });
-
-    const words = parsed.rawText.split(/\s+/).filter(Boolean);
-    const wordCount = words.length;
-    const storagePath = getStorageRoot();
-    const originalFilePath = path.resolve(storagePath, 'originals', `${manuscriptId}.docx`);
-
-    // Persist manuscript record
-    await manuscriptRepository.createManuscript({
-      id: manuscriptId,
       title: parsed.metadata?.title || file.name.replace(/\.docx$/i, ''),
-      sourceType: 'docx',
-      originalFilename: file.name,
-      originalFilePath,
-      pageCount: parsed.pageCount,
-      pageCountConfidence: parsed.pageCountConfidence,
-      wordCount,
-      status: 'parsed',
-      styleProfile,
-      primaryProvider,
-      ocrUsed: parsed.metadata?.ocrUsed || false,
-      createdAt: new Date(),
-      updatedAt: new Date(),
     });
-
-    // Persist sections
-    const sectionRecords = parsed.sections.map((s) => ({
-      id: s.id,
-      manuscriptId,
-      parentId: null,
-      type: s.type,
-      title: s.title,
-      orderIndex: s.order,
-      content: s.content,
-      tableData: s.table ? JSON.stringify(s.table) : null,
-      rawHtml: s.rawHtml || null,
-      charCount: s.content.length,
-      createdAt: new Date(),
-    }));
-    await manuscriptRepository.saveParsedSections(sectionRecords);
-
-    // Audit log
-    await processingEventRepository.logEvent(
-      manuscriptId,
-      'intake_completed',
-      'info',
-      `DOCX ingested: ${parsed.sections.length} sections, ${parsed.pageCount} pages, ${wordCount} words.`
-    );
-
-    const responsePayload: IntakeResponse = {
-      manuscriptId,
-      status: 'parsed',
-      pageCount: parsed.pageCount,
-      pageCountConfidence: parsed.pageCountConfidence,
-      sectionCount: parsed.sections.length,
-      wordCount,
-      ocrUsed: parsed.metadata?.ocrUsed || false,
-    };
-
-    return NextResponse.json(responsePayload, { status: 200 });
-  } catch (error: any) {
-    const errorMessage = error?.message || 'Failed to process DOCX file.';
-    const isPageLimit = errorMessage.includes('PAGE_LIMIT_EXCEEDED');
-
-    await processingEventRepository.logEvent(
-      manuscriptId,
-      'intake_failed',
-      'error',
-      `DOCX processing failed: ${isPageLimit ? 'PAGE_LIMIT_EXCEEDED' : 'PARSE_FAILED'}`
-    );
-
-    const status = isPageLimit ? 422 : 500;
-    const responsePayload: IntakeResponse = {
-      manuscriptId,
-      status: 'failed',
-      pageCount: 0,
-      pageCountConfidence: 'estimated',
-      sectionCount: 0,
-      wordCount: 0,
-      ocrUsed: false,
-      errors: [
-        {
-          code: isPageLimit ? 'PAGE_LIMIT_EXCEEDED' : 'PARSE_FAILED',
-          message: errorMessage,
-        },
-      ],
-    };
-
-    return NextResponse.json(responsePayload, { status });
+  } catch (err) {
+    return mapIntakeException(err);
   }
 }

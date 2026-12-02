@@ -12,8 +12,10 @@ import {
   TimeoutError,
   ProviderUnavailableError,
   ProviderError,
+  CancelledError,
 } from '@/contracts/ai-provider';
 import { CredentialSource, defaultCredentialSource } from '../credential-source';
+import { getModelFor, isAbortError, parseRetryAfterMs } from '../models';
 
 export class AnthropicAdapter implements StreamingAIProviderAdapter {
   readonly name: AIProviderName = 'anthropic';
@@ -35,7 +37,7 @@ export class AnthropicAdapter implements StreamingAIProviderAdapter {
     }
     return new Anthropic({
       apiKey,
-      defaultHeaders: { 'User-Agent': 'ScientificHumanizer/0.1' },
+      defaultHeaders: { 'User-Agent': 'Humanizer/1.0' },
       timeout: parseInt(process.env.SH_AI_TIMEOUT_MS || '60000', 10),
     });
   }
@@ -48,9 +50,7 @@ export class AnthropicAdapter implements StreamingAIProviderAdapter {
       return new AuthenticationError(this.name);
     }
     if (status === 429 || /rate[_\s]?limit/i.test(message)) {
-      const retryAfterHeader = err?.headers?.['retry-after'];
-      const retryAfterMs = retryAfterHeader ? parseInt(retryAfterHeader, 10) * 1000 : undefined;
-      return new RateLimitError(this.name, retryAfterMs);
+      return new RateLimitError(this.name, parseRetryAfterMs(err));
     }
     if (status === 408 || /timeout|ETIMEDOUT|ECONNABORTED/i.test(message)) {
       return new TimeoutError(this.name, parseInt(process.env.SH_AI_TIMEOUT_MS || '60000', 10));
@@ -82,7 +82,7 @@ export class AnthropicAdapter implements StreamingAIProviderAdapter {
     const start = Date.now();
     try {
       const client = this.getClient();
-      const model = process.env.SH_AI_ANTHROPIC_DEFAULT_MODEL || 'claude-3-5-sonnet-latest';
+      const model = getModelFor(this.name);
 
       // 1-token synthetic probe
       await client.messages.create({
@@ -118,88 +118,66 @@ export class AnthropicAdapter implements StreamingAIProviderAdapter {
     }
   }
 
+  private params(input: RefinementRequest) {
+    const model = getModelFor(this.name);
+    // Sampling parameters are not accepted by current Claude models; server-side refusal
+    // fallbacks are enabled where the model supports them.
+    const supportsFallbacks = /^claude-(fable-5-[12]|opus-5(-5)?|sonnet-5-5)$/.test(model);
+    return {
+      model,
+      max_tokens: input.maxOutputTokens ?? 16000,
+      system: input.systemPrompt,
+      messages: [{ role: 'user' as const, content: input.userPrompt }],
+      ...(supportsFallbacks ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
+    };
+  }
+
   async refine(input: RefinementRequest): Promise<RefinementResponse> {
     const client = this.getClient();
-    const model = process.env.SH_AI_ANTHROPIC_DEFAULT_MODEL || 'claude-3-5-sonnet-latest';
-
     try {
-      const response = await client.messages.create({
-        model,
-        max_tokens: 4096,
-        system: `You are an academic writing intelligence engine. Style: ${input.styleProfile}. ${input.instructions}`,
-        messages: [
-          {
-            role: 'user',
-            content: input.textToRefine,
-          },
-        ],
-      });
-
-      const refinedText = response.content
-        .filter((block) => block.type === 'text')
-        .map((b) => (b as Anthropic.TextBlock).text)
-        .join('');
-
-      const tokensUsed = (response.usage?.input_tokens || 0) + (response.usage?.output_tokens || 0);
-
+      const response = await client.beta.messages.create({ ...this.params(input), stream: false }, { signal: input.signal });
+      if (response.stop_reason === 'refusal') {
+        throw new ProviderError(this.name, 'The model declined this request', 'refusal', false);
+      }
+      const refinedText = response.content.map((b: any) => (b.type === 'text' ? b.text : '')).join('');
       return {
         providerName: this.name,
-        modelUsed: response.model || model,
+        modelUsed: response.model || getModelFor(this.name),
         refinedText,
-        tokensUsed,
+        tokensUsed: (response.usage?.input_tokens || 0) + (response.usage?.output_tokens || 0),
         finishReason: response.stop_reason || 'end_turn',
         warnings: [],
       };
     } catch (err: any) {
+      if (err instanceof ProviderError) throw err;
+      if (isAbortError(err)) throw new CancelledError();
       throw this.mapError(err);
     }
   }
 
   async *refineStream(input: RefinementRequest): AsyncIterable<RefinementChunk> {
     const client = this.getClient();
-    const model = process.env.SH_AI_ANTHROPIC_DEFAULT_MODEL || 'claude-3-5-sonnet-latest';
-
+    let modelUsed = getModelFor(this.name);
     try {
-      const stream = await client.messages.create({
-        model,
-        max_tokens: 4096,
-        system: `You are an academic writing intelligence engine. Style: ${input.styleProfile}. ${input.instructions}`,
-        messages: [
-          {
-            role: 'user',
-            content: input.textToRefine,
-          },
-        ],
-        stream: true,
-      });
-
+      const stream = await client.beta.messages.create({ ...this.params(input), stream: true }, { signal: input.signal });
       let tokensSoFar = 0;
-      for await (const chunk of stream) {
-        if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
-          const delta = chunk.delta.text || '';
-          if (delta) {
-            tokensSoFar += Math.ceil(delta.length / 4);
-            yield {
-              delta,
-              done: false,
-              tokensSoFar,
-              providerName: this.name,
-              modelUsed: model,
-              streaming: 'native',
-            };
-          }
+      let finishReason: string | undefined;
+      for await (const event of stream as any) {
+        if (event.type === 'message_start' && event.message?.model) modelUsed = event.message.model;
+        if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') {
+          const delta: string = event.delta.text;
+          tokensSoFar += Math.ceil(delta.length / 4);
+          yield { delta, done: false, tokensSoFar, providerName: this.name, modelUsed, streaming: 'native' };
         }
+        if (event.type === 'message_delta' && event.delta?.stop_reason) finishReason = event.delta.stop_reason;
       }
-
-      yield {
-        delta: '',
-        done: true,
-        tokensSoFar,
-        providerName: this.name,
-        modelUsed: model,
-        streaming: 'native',
-      };
+      if (finishReason === 'refusal') {
+        throw new ProviderError(this.name, 'The model declined this request', 'refusal', false);
+      }
+      yield { delta: '', done: true, tokensSoFar, providerName: this.name, modelUsed, streaming: 'native', finishReason };
     } catch (err: any) {
+      if (err instanceof ProviderError) throw err;
+      if (isAbortError(err)) throw new CancelledError();
       throw this.mapError(err);
     }
   }

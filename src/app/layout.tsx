@@ -6,23 +6,20 @@ import { AppLayoutShell } from '@/components/layout';
 const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
 
 export const metadata: Metadata = {
-  title: 'Humanizero — Scientific Clarity, Natural Expression & Research Integrity',
-  description: 'Specialized academic manuscript refinement platform with deterministic integrity protection, Vancouver ICMJE preservation, and multi-provider AI orchestration.',
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://humanizero.vercel.app'),
+  title: 'Humanizero — Make AI-generated text read naturally',
+  description:
+    'Rewrite AI-generated text so it reads like a person wrote it, while keeping its meaning, facts, numbers, quotes and citations. Works with articles, essays, emails, stories, posts, research and technical writing.',
   icons: {
     icon: [
-      { url: '/icon.png', sizes: 'any' },
       { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
       { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
     ],
-    apple: [
-      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
-    ],
-    shortcut: ['/icon.png'],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
   openGraph: {
-    title: 'Humanizero — Academic Writing Intelligence Platform',
-    description: 'Scientific Clarity. Natural Expression. Research Integrity.',
-    url: 'https://humanizero.vercel.app',
+    title: 'Humanizero — Make AI-generated text read naturally',
+    description: 'Natural rewriting that keeps your meaning, facts and voice.',
     siteName: 'Humanizero',
     images: [{ url: '/humanizero-banner.jpg', width: 1200, height: 630, alt: 'Humanizero' }],
     locale: 'en_US',

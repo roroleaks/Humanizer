@@ -77,7 +77,7 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ['Inter', 'Source Sans 3', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['var(--font-inter)', 'Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
         mono: ['JetBrains Mono', 'SF Mono', 'monospace'],
       },
       boxShadow: {

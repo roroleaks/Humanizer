@@ -7,12 +7,11 @@ import {
   LayoutDashboard,
   FilePlus,
   Files,
-  History,
   Cpu,
   Settings,
   HelpCircle,
   X,
-  ShieldCheck,
+  Lock,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -28,13 +27,12 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { label: 'Dashboard', href: '/', icon: LayoutDashboard },
-  { label: 'New Manuscript', href: '/new', icon: FilePlus },
-  { label: 'My Manuscripts', href: '/manuscripts', icon: Files },
-  { label: 'Processing History', href: '/history', icon: History },
-  { label: 'AI Providers', href: '/providers', icon: Cpu },
+  { label: 'Home', href: '/', icon: LayoutDashboard },
+  { label: 'New text', href: '/new', icon: FilePlus },
+  { label: 'My documents', href: '/documents', icon: Files },
+  { label: 'AI providers', href: '/providers', icon: Cpu },
   { label: 'Settings', href: '/settings', icon: Settings },
-  { label: 'Help & Docs', href: '/help', icon: HelpCircle },
+  { label: 'Help', href: '/help', icon: HelpCircle },
 ];
 
 export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
@@ -67,11 +65,11 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
     <div className="flex flex-col h-full bg-brand-navyPrimary text-slate-200">
       {/* Top brand header for mobile drawer */}
       <div className="flex items-center justify-between p-4 md:hidden border-b border-brand-navyLight">
-        <span className="font-bold text-white text-sm">Scientific Humanizer</span>
+        <span className="font-bold text-white text-base">Humanizero</span>
         <button
           type="button"
           onClick={onClose}
-          className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-brand-navyLight focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-accent"
+          className="inline-flex items-center justify-center w-11 h-11 rounded-lg text-slate-300 hover:text-white hover:bg-brand-navyLight focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-accent"
           aria-label="Close navigation sidebar"
         >
           <X className="w-5 h-5" aria-hidden="true" />
@@ -80,9 +78,6 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
 
       {/* Navigation Links */}
       <nav aria-label="Main Navigation" className="flex-1 px-3 py-6 space-y-1 overflow-y-auto">
-        <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-          Navigation
-        </div>
         {NAV_ITEMS.map((item) => {
           const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
           const Icon = item.icon;
@@ -93,16 +88,16 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
               href={item.href}
               onClick={onClose}
               className={cn(
-                'flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors',
+                'flex items-center gap-3 px-3.5 min-h-[44px] rounded-lg text-[15px] font-medium transition-colors',
                 'focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-accent',
                 isActive
-                  ? 'bg-brand-navyLight/70 text-white border-l-[3px] border-teal-accent pl-3'
+                  ? 'bg-brand-navyLight/70 text-white border-l-[3px] border-teal-300 pl-3'
                   : 'text-slate-300 hover:bg-brand-navyLight/40 hover:text-white'
               )}
               aria-current={isActive ? 'page' : undefined}
             >
               <Icon
-                className={cn('w-4 h-4 flex-shrink-0', isActive ? 'text-teal-accent' : 'text-slate-400')}
+                className={cn('w-4 h-4 flex-shrink-0', isActive ? 'text-teal-300' : 'text-slate-300')}
                 aria-hidden={true}
               />
               <span>{item.label}</span>
@@ -111,14 +106,13 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
         })}
       </nav>
 
-      {/* Bottom Integrity Assurance Badge */}
-      <div className="p-4 m-3 rounded-lg bg-brand-navyDark/60 border border-brand-navyLight/50 text-xs">
-        <div className="flex items-center gap-2 text-teal-light font-semibold mb-1">
-          <ShieldCheck className="w-4 h-4 text-teal-accent flex-shrink-0" aria-hidden="true" />
-          <span>Research Integrity</span>
+      <div className="p-4 m-3 rounded-lg bg-brand-navyDark/60 border border-brand-navyLight/50 text-sm">
+        <div className="flex items-center gap-2 text-white font-semibold mb-1">
+          <Lock className="w-4 h-4 text-teal-300 flex-shrink-0" aria-hidden="true" />
+          <span>Your text stays yours</span>
         </div>
-        <p className="text-[11px] text-slate-400 leading-relaxed">
-          Zero silent modifications to statistical results, clinical data, or citations.
+        <p className="text-[13px] text-slate-300 leading-relaxed">
+          Documents are saved only in this browser. The server does not store them.
         </p>
       </div>
     </div>

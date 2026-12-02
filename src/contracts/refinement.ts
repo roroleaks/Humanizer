@@ -1,56 +1,47 @@
 /**
- * Refinement Engine Contracts
- * 
- * Defines chunking specifications, contextual boundaries, paragraph-level revision models,
- * intensity grading, job progression events, and refinement outcome artifacts.
+ * Humanization Engine Contracts
+ *
+ * Text profiles, intensity levels, chunk plans, integrity issues, streaming
+ * progress events and the final result returned to the browser.
+ * The engine is stateless: nothing here is persisted on the server.
  */
 
-import { DocumentLocation, DocumentSectionType } from './document-section';
-import { ProtectedInventory } from './scientific-integrity';
+import { DocumentSectionType } from './document-section';
 import { AIProviderName } from './ai-provider';
 
 /**
- * Recognized academic manuscript genres and writing profiles.
+ * Kind of writing being humanized. 'auto' lets the engine infer it from the text.
  */
-export type ManuscriptStyleProfile =
-  | 'original_research'
-  | 'narrative_review'
-  | 'systematic_review'
-  | 'meta_analysis'
-  | 'clinical_commentary'
-  | 'case_report'
-  | 'research_letter';
+export type TextProfile =
+  | 'auto'
+  | 'general'
+  | 'academic'
+  | 'scientific'
+  | 'business'
+  | 'personal'
+  | 'creative'
+  | 'social'
+  | 'technical'
+  | 'educational';
 
-/**
- * Refinement transformation intensity levels.
- */
+/** Backwards-compatible alias used throughout the codebase. */
+export type ManuscriptStyleProfile = TextProfile;
+
+/** How far the rewrite may move away from the original wording. */
 export type RefinementIntensity = 'conservative' | 'standard' | 'high_impact';
 
-/**
- * Section context passed alongside a chunk to preserve narrative continuity.
- */
+/** Context passed alongside a chunk to preserve continuity. */
 export interface DocumentSectionContext {
   manuscriptTitle?: string;
-  sectionType: DocumentSectionType;
+  sectionType: DocumentSectionType | string;
+  sectionTitle?: string;
+  /** Tail of the already-humanized previous chunk (for continuity only). */
   precedingSectionSummary?: string;
+  /** Opening of the next chunk (for continuity only). */
   followingSectionSummary?: string;
-  protectedInventory: ProtectedInventory;
 }
 
-/**
- * An isolated chunk of text scheduled for refinement.
- */
-export interface RefinementChunk {
-  id: string;
-  sectionId: string;
-  paragraphIds: string[];
-  originalText: string;
-  documentContext: DocumentSectionContext;
-}
-
-/**
- * Refinement Chunk Execution Plan produced by the two-pass chunker.
- */
+/** A chunk of text scheduled for humanization. */
 export interface RefinementChunkPlan {
   id: string;
   manuscriptId: string;
@@ -60,99 +51,131 @@ export interface RefinementChunkPlan {
   originalText: string;
   wordCount: number;
   context: DocumentSectionContext;
-  sharedReferenceMarkers: string[]; // e.g., ['Table 2', '[Smith 2020]']
+  sharedReferenceMarkers: string[];
+  /**
+   * Separator used to join this chunk to the previous chunk of the same section.
+   * '\n\n' between paragraphs, ' ' when an over-long paragraph had to be split.
+   */
+  joinBefore: string;
 }
 
+export type IntegrityIssueCode =
+  | 'refusal_or_meta'
+  | 'empty_output'
+  | 'prompt_scaffolding'
+  | 'truncated'
+  | 'numbers_changed'
+  | 'citations_changed'
+  | 'quote_altered'
+  | 'url_lost'
+  | 'unchanged'
+  | 'point_of_view_changed'
+  | 'names_changed'
+  | 'formatting_lost'
+  | 'length_out_of_range'
+  | 'new_evidence_claim'
+  | 'negation_removed'
+  | 'hedge_removed'
+  | 'condition_removed';
+
 /**
- * Informational or cautionary flag generated during refinement.
+ * critical: the rewrite is rejected (retried once, then the original is kept).
+ * major: retried once; if it persists the rewrite is kept with a visible warning.
+ * minor: shown as a review note only.
  */
-export interface RefinementFlag {
-  type: 'ambiguous_meaning' | 'unsupported_claim' | 'style_deviation' | 'protected_item_touched';
+export type IssueSeverity = 'critical' | 'major' | 'minor';
+
+export interface IntegrityIssue {
+  code: IntegrityIssueCode;
+  severity: IssueSeverity;
   message: string;
-  location: DocumentLocation;
+  details?: string[];
 }
 
 /**
- * Revision output for an individual paragraph with granular change metrics.
+ * Final state of a chunk:
+ * - changed: humanized text accepted (may carry warnings)
+ * - unchanged: the model returned the text as-is twice
+ * - reverted: the rewrite would have changed facts or content, so the original was kept
+ * - failed: no provider could process the chunk; the original is shown
  */
+export type ChunkStatus = 'changed' | 'unchanged' | 'reverted' | 'failed';
+
+/** Kept for UI compatibility. */
+export interface RefinementFlag {
+  type: IntegrityIssueCode;
+  severity: IssueSeverity;
+  message: string;
+}
+
 export interface RefinedParagraph {
   id: string;
-  sectionId?: string;
+  chunkIndex: number;
+  sectionId: string;
   originalText: string;
   refinedText: string;
+  joinBefore: string;
+  status: ChunkStatus;
   changeLevel: 'unchanged' | 'minor' | 'major';
   flags: RefinementFlag[];
-  /** Provider that generated this paragraph's refinement (optional runtime metadata). */
+  attempts: number;
   providerUsed?: string;
-  /** Model that generated this paragraph's refinement (optional runtime metadata). */
   modelUsed?: string;
+  error?: string;
 }
 
-/**
- * Full aggregation of refined paragraphs for a manuscript.
- */
+export interface RefinementSummary {
+  totalChunks: number;
+  changed: number;
+  unchanged: number;
+  reverted: number;
+  failed: number;
+  warnings: number;
+}
+
 export interface RefinementResult {
   manuscriptId: string;
-  jobId?: string;
-  /** Alias: refined paragraph list */
-  paragraphs?: RefinedParagraph[];
-  /** Canonical field name for refined paragraph list */
-  refinedParagraphs?: RefinedParagraph[];
-  /** Flat list of all flags across paragraphs */
-  flags?: RefinementFlag[];
-  styleProfileUsed: ManuscriptStyleProfile;
+  jobId: string;
+  refinedParagraphs: RefinedParagraph[];
+  /** Humanized text per section, already joined in order. */
+  sectionTexts: Record<string, string>;
+  styleProfileUsed: TextProfile;
+  /** Profile actually applied (resolved when 'auto' was requested). */
+  resolvedProfile: TextProfile;
   intensityUsed: RefinementIntensity;
   providerName: string;
   modelUsed: string;
+  summary: RefinementSummary;
+  cancelled?: boolean;
   generatedAt: string; // ISO 8601
 }
 
-/**
- * Request payload to initiate a manuscript refinement job.
- */
-export interface RefinementJobRequest {
-  manuscriptId: string;
-  styleProfile: ManuscriptStyleProfile;
+/** A section as sent by the browser for humanization. */
+export interface HumanizeSectionInput {
+  id: string;
+  title: string;
+  type?: string;
+  content: string;
+  /** Tables are passed through unchanged and never sent to the model. */
+  isTable?: boolean;
+}
+
+export interface HumanizeRequest {
+  documentId: string;
+  title?: string;
+  sections: HumanizeSectionInput[];
+  profile: TextProfile;
   intensity: RefinementIntensity;
   primaryProvider?: AIProviderName;
 }
 
-/**
- * Progress tracking state for an active or completed refinement job.
- */
-export interface RefinementJobStatus {
-  jobId: string;
-  manuscriptId: string;
-  status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
-  totalChunks: number;
-  completedChunks: number;
-  currentChunkId?: string;
-  currentProvider?: AIProviderName;
-  startedAt: string;
-  completedAt?: string;
-  failedChunks: Array<{ chunkId: string; reason: string }>;
-}
-
-/**
- * Real-time event stream emitted during refinement job execution.
- */
+/** Real-time events streamed to the browser (Server-Sent Events). */
 export type RefinementProgressEvent =
-  | { type: 'job_started'; jobId: string; totalChunks: number }
-  | { type: 'chunk_started'; chunkId: string; chunkIndex: number; providerName: AIProviderName; modelUsed: string }
+  | { type: 'job_started'; jobId: string; totalChunks: number; resolvedProfile: TextProfile }
+  | { type: 'chunk_started'; chunkId: string; chunkIndex: number; sectionId: string; attempt: number; providerName: AIProviderName; modelUsed: string }
   | { type: 'chunk_delta'; chunkId: string; delta: string; tokensSoFar: number }
-  | { type: 'chunk_completed'; chunkId: string; chunkIndex?: number; sectionId?: string; refinedText: string; changeLevel: 'unchanged' | 'minor' | 'major'; flags: RefinementFlag[] }
-  | { type: 'chunk_failed'; chunkId: string; reason: string }
+  | { type: 'chunk_reset'; chunkId: string; chunkIndex: number; reason: string }
+  | { type: 'chunk_completed'; chunk: RefinedParagraph }
   | { type: 'provider_failover'; chunkId: string; fromProvider: AIProviderName; toProvider: AIProviderName; reason: string }
   | { type: 'job_completed'; jobId: string; result: RefinementResult }
   | { type: 'job_failed'; jobId: string; reason: string };
-
-/**
- * Public service interface for the Scientific Refinement Engine.
- */
-export interface RefinementEngine {
-  planJob(request: RefinementJobRequest): Promise<RefinementJobStatus>;
-  runJob(jobId: string): AsyncIterable<RefinementProgressEvent>;
-  getJobStatus(jobId: string): Promise<RefinementJobStatus>;
-  getJobResults(jobId: string): Promise<RefinementResult>;
-  cancelJob(jobId: string): Promise<void>;
-}

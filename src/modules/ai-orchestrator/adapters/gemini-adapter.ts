@@ -12,8 +12,10 @@ import {
   TimeoutError,
   ProviderUnavailableError,
   ProviderError,
+  CancelledError,
 } from '@/contracts/ai-provider';
 import { CredentialSource, defaultCredentialSource } from '../credential-source';
+import { getModelFor, isAbortError, parseRetryAfterMs } from '../models';
 
 export class GeminiAdapter implements StreamingAIProviderAdapter {
   readonly name: AIProviderName = 'gemini';
@@ -49,7 +51,7 @@ export class GeminiAdapter implements StreamingAIProviderAdapter {
       return new AuthenticationError(this.name);
     }
     if (status === 429 || /RESOURCE_EXHAUSTED|rate[_\s]?limit|quota/i.test(message)) {
-      return new RateLimitError(this.name);
+      return new RateLimitError(this.name, parseRetryAfterMs(err));
     }
     if (status === 408 || /timeout|deadline exceeded/i.test(message)) {
       return new TimeoutError(this.name, parseInt(process.env.SH_AI_TIMEOUT_MS || '60000', 10));
@@ -81,7 +83,7 @@ export class GeminiAdapter implements StreamingAIProviderAdapter {
     const start = Date.now();
     try {
       const client = this.getClient();
-      const modelName = process.env.SH_AI_GEMINI_DEFAULT_MODEL || 'gemini-3.5-flash-lite';
+      const modelName = getModelFor(this.name);
       const model = client.getGenerativeModel({ model: modelName });
 
       // 1-token synthetic probe
@@ -117,80 +119,69 @@ export class GeminiAdapter implements StreamingAIProviderAdapter {
     }
   }
 
-  async refine(input: RefinementRequest): Promise<RefinementResponse> {
-    const client = this.getClient();
-    const modelName = process.env.SH_AI_GEMINI_DEFAULT_MODEL || 'gemini-3.5-flash-lite';
-    const model = client.getGenerativeModel({
-      model: modelName,
-      systemInstruction: `You are an academic writing intelligence engine. Style: ${input.styleProfile}. ${input.instructions}`,
+  private model(input: RefinementRequest) {
+    return this.getClient().getGenerativeModel({
+      model: getModelFor(this.name),
+      systemInstruction: input.systemPrompt,
     });
+  }
 
+  private request(input: RefinementRequest) {
+    return {
+      contents: [{ role: 'user', parts: [{ text: input.userPrompt }] }],
+      generationConfig: {
+        temperature: input.temperature ?? 0.6,
+        maxOutputTokens: input.maxOutputTokens ?? 8192,
+      },
+    };
+  }
+
+  async refine(input: RefinementRequest): Promise<RefinementResponse> {
+    const modelName = getModelFor(this.name);
     try {
-      const result = await model.generateContent({
-        contents: [{ role: 'user', parts: [{ text: input.textToRefine }] }],
-        generationConfig: {
-          temperature: 0.3,
-        },
-      });
-
+      const result = await this.model(input).generateContent(this.request(input), { signal: input.signal });
       const response = result.response;
-      const refinedText = response.text() || '';
-      const tokensUsed = response.usageMetadata?.totalTokenCount || 0;
-
       return {
         providerName: this.name,
         modelUsed: modelName,
-        refinedText,
-        tokensUsed,
-        finishReason: 'stop',
+        refinedText: response.text() || '',
+        tokensUsed: response.usageMetadata?.totalTokenCount || 0,
+        finishReason: response.candidates?.[0]?.finishReason || 'STOP',
         warnings: [],
       };
     } catch (err: any) {
+      if (isAbortError(err)) throw new CancelledError();
       throw this.mapError(err);
     }
   }
 
   async *refineStream(input: RefinementRequest): AsyncIterable<RefinementChunk> {
-    const client = this.getClient();
-    const modelName = process.env.SH_AI_GEMINI_DEFAULT_MODEL || 'gemini-3.5-flash-lite';
-    const model = client.getGenerativeModel({
-      model: modelName,
-      systemInstruction: `You are an academic writing intelligence engine. Style: ${input.styleProfile}. ${input.instructions}`,
-    });
-
+    const modelName = getModelFor(this.name);
     try {
-      const streamResult = await model.generateContentStream({
-        contents: [{ role: 'user', parts: [{ text: input.textToRefine }] }],
-        generationConfig: {
-          temperature: 0.3,
-        },
-      });
-
+      const streamResult = await this.model(input).generateContentStream(this.request(input), { signal: input.signal });
       let tokensSoFar = 0;
+      let finishReason: string | undefined;
       for await (const chunk of streamResult.stream) {
-        const delta = chunk.text() || '';
+        const fr = chunk.candidates?.[0]?.finishReason;
+        if (fr) finishReason = fr;
+        let delta = '';
+        try {
+          delta = chunk.text() || '';
+        } catch {
+          delta = '';
+        }
         if (delta) {
           tokensSoFar += Math.ceil(delta.length / 4);
-          yield {
-            delta,
-            done: false,
-            tokensSoFar,
-            providerName: this.name,
-            modelUsed: modelName,
-            streaming: 'native',
-          };
+          yield { delta, done: false, tokensSoFar, providerName: this.name, modelUsed: modelName, streaming: 'native' };
         }
       }
-
-      yield {
-        delta: '',
-        done: true,
-        tokensSoFar,
-        providerName: this.name,
-        modelUsed: modelName,
-        streaming: 'native',
-      };
+      if (finishReason && /SAFETY|RECITATION|BLOCKLIST|PROHIBITED/i.test(finishReason)) {
+        throw new ProviderError(this.name, `The model stopped early (${finishReason})`, 'blocked', false);
+      }
+      yield { delta: '', done: true, tokensSoFar, providerName: this.name, modelUsed: modelName, streaming: 'native', finishReason };
     } catch (err: any) {
+      if (err instanceof ProviderError) throw err;
+      if (isAbortError(err)) throw new CancelledError();
       throw this.mapError(err);
     }
   }

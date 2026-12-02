@@ -12,8 +12,10 @@ import {
   TimeoutError,
   ProviderUnavailableError,
   ProviderError,
+  CancelledError,
 } from '@/contracts/ai-provider';
 import { CredentialSource, defaultCredentialSource } from '../credential-source';
+import { isAbortError, parseRetryAfterMs } from '../models';
 
 export class OpenAICompatibleAdapter implements StreamingAIProviderAdapter {
   readonly name: AIProviderName = 'openai_compatible';
@@ -42,7 +44,7 @@ export class OpenAICompatibleAdapter implements StreamingAIProviderAdapter {
     return new OpenAI({
       apiKey,
       baseURL: baseURL || undefined,
-      defaultHeaders: { 'User-Agent': 'ScientificHumanizer/0.1' },
+      defaultHeaders: { 'User-Agent': 'Humanizer/1.0' },
       timeout: parseInt(process.env.SH_AI_TIMEOUT_MS || '60000', 10),
     });
   }
@@ -59,9 +61,7 @@ export class OpenAICompatibleAdapter implements StreamingAIProviderAdapter {
       return new AuthenticationError(this.name);
     }
     if (status === 429 || /rate[_\s]?limit/i.test(message)) {
-      const retryAfterHeader = err?.headers?.['retry-after'];
-      const retryAfterMs = retryAfterHeader ? parseInt(retryAfterHeader, 10) * 1000 : undefined;
-      return new RateLimitError(this.name, retryAfterMs);
+      return new RateLimitError(this.name, parseRetryAfterMs(err));
     }
     if (status === 408 || /timeout|ETIMEDOUT|ECONNABORTED/i.test(message)) {
       return new TimeoutError(this.name, parseInt(process.env.SH_AI_TIMEOUT_MS || '60000', 10));
@@ -136,39 +136,33 @@ export class OpenAICompatibleAdapter implements StreamingAIProviderAdapter {
     }
   }
 
+  private params(input: RefinementRequest) {
+    return {
+      model: this.getModel(),
+      messages: [
+        { role: 'system' as const, content: input.systemPrompt },
+        { role: 'user' as const, content: input.userPrompt },
+      ],
+      temperature: input.temperature ?? 0.6,
+      ...(input.maxOutputTokens ? { max_tokens: input.maxOutputTokens } : {}),
+    };
+  }
+
   async refine(input: RefinementRequest): Promise<RefinementResponse> {
     const client = this.getClient();
-    const model = this.getModel();
-
     try {
-      const response = await client.chat.completions.create({
-        model,
-        messages: [
-          {
-            role: 'system',
-            content: `You are an academic writing intelligence engine. Style: ${input.styleProfile}. ${input.instructions}`,
-          },
-          {
-            role: 'user',
-            content: input.textToRefine,
-          },
-        ],
-        temperature: 0.3,
-      });
-
+      const response = await client.chat.completions.create({ ...this.params(input), stream: false }, { signal: input.signal });
       const choice = response.choices[0];
-      const refinedText = choice?.message?.content || '';
-      const tokensUsed = response.usage?.total_tokens || 0;
-
       return {
         providerName: this.name,
-        modelUsed: response.model || model,
-        refinedText,
-        tokensUsed,
+        modelUsed: response.model || this.getModel(),
+        refinedText: choice?.message?.content || '',
+        tokensUsed: response.usage?.total_tokens || 0,
         finishReason: choice?.finish_reason || 'stop',
         warnings: [],
       };
     } catch (err: any) {
+      if (isAbortError(err)) throw new CancelledError();
       throw this.mapError(err);
     }
   }
@@ -176,70 +170,24 @@ export class OpenAICompatibleAdapter implements StreamingAIProviderAdapter {
   async *refineStream(input: RefinementRequest): AsyncIterable<RefinementChunk> {
     const client = this.getClient();
     const model = this.getModel();
-
     try {
-      const stream = await client.chat.completions.create({
-        model,
-        messages: [
-          {
-            role: 'system',
-            content: `You are an academic writing intelligence engine. Style: ${input.styleProfile}. ${input.instructions}`,
-          },
-          {
-            role: 'user',
-            content: input.textToRefine,
-          },
-        ],
-        temperature: 0.3,
-        stream: true,
-      });
-
+      const stream = await client.chat.completions.create({ ...this.params(input), stream: true }, { signal: input.signal });
       let tokensSoFar = 0;
+      let finishReason: string | undefined;
+      let modelUsed = model;
       for await (const chunk of stream) {
-        const delta = chunk.choices[0]?.delta?.content || '';
+        modelUsed = chunk.model || modelUsed;
+        const choice = chunk.choices[0];
+        if (choice?.finish_reason) finishReason = choice.finish_reason;
+        const delta = choice?.delta?.content || '';
         if (delta) {
           tokensSoFar += Math.ceil(delta.length / 4);
-          yield {
-            delta,
-            done: false,
-            tokensSoFar,
-            providerName: this.name,
-            modelUsed: model,
-            streaming: 'native',
-          };
+          yield { delta, done: false, tokensSoFar, providerName: this.name, modelUsed, streaming: 'native' };
         }
       }
-
-      yield {
-        delta: '',
-        done: true,
-        tokensSoFar,
-        providerName: this.name,
-        modelUsed: model,
-        streaming: 'native',
-      };
+      yield { delta: '', done: true, tokensSoFar, providerName: this.name, modelUsed, streaming: 'native', finishReason };
     } catch (err: any) {
-      // If streaming is not supported by the custom endpoint, fallback to simulated streaming
-      if (/stream|not supported|unsupported/i.test(err?.message || '')) {
-        const res = await this.refine(input);
-        yield {
-          delta: res.refinedText,
-          done: false,
-          tokensSoFar: res.tokensUsed,
-          providerName: this.name,
-          modelUsed: model,
-          streaming: 'simulated',
-        };
-        yield {
-          delta: '',
-          done: true,
-          tokensSoFar: res.tokensUsed,
-          providerName: this.name,
-          modelUsed: model,
-          streaming: 'simulated',
-        };
-        return;
-      }
+      if (isAbortError(err)) throw new CancelledError();
       throw this.mapError(err);
     }
   }

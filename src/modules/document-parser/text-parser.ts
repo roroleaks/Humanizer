@@ -1,12 +1,9 @@
-import fs from 'fs';
-import path from 'path';
 import {
   DocumentSection,
   ParsedDocument,
 } from '@/contracts/document-section';
 import { classifySectionHeading } from './section-classifier';
 import { detectAndLogPromptInjection } from './security-guard';
-import { getStorageRoot } from '@/lib/storage-path';
 
 export interface TextParseOptions {
   manuscriptId: string;
@@ -32,14 +29,6 @@ export async function parseText(options: TextParseOptions): Promise<ParsedDocume
 
   const normalizedText = text.replace(/\r\n/g, '\n').trim();
 
-  // 1. Save original text to local private storage
-  const storagePath = getStorageRoot();
-  const originalsDir = path.resolve(storagePath, 'originals');
-  if (!fs.existsSync(originalsDir)) {
-    fs.mkdirSync(originalsDir, { recursive: true });
-  }
-  const binaryFilePath = path.join(originalsDir, `${manuscriptId}.txt`);
-  fs.writeFileSync(binaryFilePath, normalizedText, 'utf-8');
 
   // 2. Compute word count and page estimation early
   const words = normalizedText.split(/\s+/).filter(Boolean);
@@ -56,15 +45,16 @@ export async function parseText(options: TextParseOptions): Promise<ParsedDocume
   // 3. Decompose text into sections
   const lines = normalizedText.split('\n');
   const sections: DocumentSection[] = [];
-  let currentTitle = title?.trim() || 'Title & Preliminary';
+  let currentTitle = title?.trim() || 'Opening text';
+  let currentFromHeading = false;
   let currentType = classifySectionHeading(currentTitle);
   let currentLines: string[] = [];
   let orderIndex = 0;
   let charTracker = 0;
 
-  function flushSection() {
+  function flushSection(allowEmpty = false) {
     const content = currentLines.join('\n').trim();
-    if (content.length > 0) {
+    if (content.length > 0 || allowEmpty) {
       const charStart = charTracker;
       const charEnd = charStart + content.length;
       charTracker = charEnd + 2;
@@ -80,6 +70,7 @@ export async function parseText(options: TextParseOptions): Promise<ParsedDocume
         content,
         children: [],
         likelyTable,
+        headingInSource: currentFromHeading,
         location: {
           sectionId: '',
           paragraphIndex: 0,
@@ -107,16 +98,28 @@ export async function parseText(options: TextParseOptions): Promise<ParsedDocume
     // 2. Either explicitly classified as known heading (not 'unknown')
     // 3. Or numbered heading (e.g., "1. Introduction", "2.1 Study Cohort", "IV. DISCUSSION")
     // 4. Or uppercase header (e.g. "METHODS", "RESULTS AND DISCUSSION")
-    const isNumberedHeading = /^((\d+(\.\d+)*)|([IVXLCDM]+))\.\s+[A-Z][\w\s\-:]{2,60}$/i.test(trimmed);
-    const isUppercaseHeading = /^[A-Z0-9\s\-:]{3,60}$/.test(trimmed) && trimmed === trimmed.toUpperCase() && trimmed.length > 3;
+    const prevBlank = i === 0 || !lines[i - 1].trim();
+    const nextBlank = i === lines.length - 1 || !lines[i + 1].trim();
+    // Numbered or upper-case lines count as headings only when they stand alone, so list
+    // items ("1. Smart task prioritization") and short emphatic lines stay in the body.
+    const isNumberedHeading =
+      prevBlank && nextBlank && /^((\d+(\.\d+)*)|([IVXLCDM]+))\.\s+[A-Z][\w\s\-:]{2,60}$/.test(trimmed) && !/[.!?]$/.test(trimmed);
+    const isUppercaseHeading =
+      prevBlank && /^[A-Z0-9\s\-:]{3,60}$/.test(trimmed) && trimmed === trimmed.toUpperCase() && /[A-Z]{3}/.test(trimmed);
     const classified = classifySectionHeading(trimmed);
-    const isClassifiedHeading = classified !== 'unknown';
+    const isClassifiedHeading = classified !== 'unknown' && prevBlank && trimmed.split(/\s+/).length <= 6 && !/[.,;!?]$/.test(trimmed);
 
     const isHeading = trimmed.length < 80 && (isClassifiedHeading || isNumberedHeading || isUppercaseHeading);
 
-    if (isHeading && currentLines.length > 0) {
-      flushSection();
+    if (isHeading) {
+      if (currentLines.length > 0) {
+        flushSection();
+      } else if (currentFromHeading) {
+        // Two headings in a row: keep the first one as a heading-only section
+        flushSection(true);
+      }
       currentTitle = trimmed;
+      currentFromHeading = true;
       currentType = isClassifiedHeading ? classified : classifySectionHeading(trimmed);
     } else {
       currentLines.push(rawLine);
@@ -129,7 +132,8 @@ export async function parseText(options: TextParseOptions): Promise<ParsedDocume
     sections.push({
       id: crypto.randomUUID(),
       type: 'unknown',
-      title: title || 'Full Manuscript Text',
+      title: title || 'Full text',
+      headingInSource: false,
       order: 0,
       content: normalizedText,
       children: [],
@@ -147,7 +151,7 @@ export async function parseText(options: TextParseOptions): Promise<ParsedDocume
     await detectAndLogPromptInjection(manuscriptId, section.content, `Text Section "${section.title}"`);
   }
 
-  const detectedTitle = title || (sections[0]?.title !== 'Title & Preliminary' ? sections[0]?.title : 'Untitled Manuscript');
+  const detectedTitle = title || (sections[0]?.headingInSource ? sections[0]?.title : 'Untitled document');
 
   return {
     manuscriptId,

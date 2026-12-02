@@ -78,6 +78,26 @@ export class HealthMonitor {
     }
   }
 
+  /**
+   * On-demand refresh for serverless runtimes, where background timers do not run.
+   * Re-probes when any configured provider has no result or a result older than maxAgeMs,
+   * bounded by timeoutMs so the caller never hangs.
+   */
+  async ensureFresh(maxAgeMs = 5 * 60 * 1000, timeoutMs = 8000): Promise<ProviderHealth[]> {
+    const now = Date.now();
+    const stale = Array.from(this.adapters.keys()).some((name) => {
+      const h = this.cachedHealth.get(name);
+      return !h || now - new Date(h.lastCheckedAt).getTime() > maxAgeMs;
+    });
+    if (stale) {
+      await Promise.race([
+        this.triggerHealthCheck().catch(() => []),
+        new Promise((r) => setTimeout(r, timeoutMs)),
+      ]);
+    }
+    return this.getAllCachedHealth();
+  }
+
   getAllCachedHealth(): ProviderHealth[] {
     const list: ProviderHealth[] = [];
     const entries = Array.from(this.adapters.entries());
@@ -90,7 +110,7 @@ export class HealthMonitor {
           name,
           status: 'unavailable',
           lastCheckedAt: new Date().toISOString(),
-          notes: 'Pending initial health probe',
+          notes: 'Not checked yet',
         });
       }
     }

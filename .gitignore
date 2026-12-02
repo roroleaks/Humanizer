@@ -34,3 +34,6 @@ Thumbs.db
 
 .vercel
 .env*
+tsconfig.tsbuildinfo
+audit/
+output/

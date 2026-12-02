@@ -1,4 +1,3 @@
-import { processingEventRepository } from '@/lib/storage/repositories/processing-event-repository';
 
 const SUSPICIOUS_PATTERNS = [
   /ignore\s+(all\s+)?(previous|prior)\s+instructions/i,
@@ -12,22 +11,16 @@ const SUSPICIOUS_PATTERNS = [
 
 /**
  * Inspects parsed text chunks for adversarial prompt injection patterns.
- * If detected, logs a security event in the operational audit log.
+ * Nothing is logged or stored: the result is returned so callers can warn the user.
  * The text is NOT altered or executed; it is treated purely as inert research prose.
  */
 export async function detectAndLogPromptInjection(
-  manuscriptId: string,
+  _manuscriptId: string,
   text: string,
-  locationHint: string
+  _locationHint: string
 ): Promise<boolean> {
   for (const pattern of SUSPICIOUS_PATTERNS) {
     if (pattern.test(text)) {
-      await processingEventRepository.logEvent(
-        manuscriptId,
-        'prompt_injection_attempt',
-        'security',
-        `Suspicious instruction pattern detected at ${locationHint}. Quarantined as inert research content.`
-      );
       return true;
     }
   }

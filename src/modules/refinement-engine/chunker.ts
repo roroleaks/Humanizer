@@ -1,7 +1,7 @@
 /**
  * Two-pass semantic chunking engine.
  * Conforms to Section 2.1 & 5.4 of Prompt 4:
- * Pass 1: Structural split by paragraphs with hard 800-word sentence-boundary overflow splitting.
+ * Pass 1: Structural split by paragraphs; paragraphs over maxWords are split at sentences into equal parts.
  * Pass 2: Semantic grouping targeting 400-600 words, preserving adjacent paragraphs sharing reference markers.
  */
 
@@ -79,9 +79,10 @@ export function extractReferenceMarkers(text: string): string[] {
 }
 
 /**
- * Splits a single paragraph that exceeds maxWords at sentence boundaries.
+ * Splits a paragraph that exceeds maxWords at sentence boundaries into roughly equal parts
+ * (about targetWords each), so no part is a tiny remainder.
  */
-function splitOverflowParagraph(paragraphText: string, maxWords: number): string[] {
+function splitOverflowParagraph(paragraphText: string, maxWords: number, targetWords: number): string[] {
   const words = countWords(paragraphText);
   if (words <= maxWords) {
     return [paragraphText];
@@ -89,30 +90,26 @@ function splitOverflowParagraph(paragraphText: string, maxWords: number): string
 
   const sentences = extractSentences(paragraphText);
   if (sentences.length <= 1) {
-    // Cannot split at sentence boundary; must keep as single slice
     return [paragraphText];
   }
 
+  const parts = Math.max(2, Math.ceil(words / Math.max(1, targetWords)));
+  const perPart = words / parts;
   const slices: string[] = [];
-  let currentSliceSentences: string[] = [];
-  let currentSliceWords = 0;
+  let current: string[] = [];
+  let currentWords = 0;
 
   for (const sentence of sentences) {
     const sWords = countWords(sentence);
-    if (currentSliceWords + sWords > maxWords && currentSliceSentences.length > 0) {
-      slices.push(currentSliceSentences.join(' '));
-      currentSliceSentences = [sentence];
-      currentSliceWords = sWords;
-    } else {
-      currentSliceSentences.push(sentence);
-      currentSliceWords += sWords;
+    if (current.length > 0 && currentWords + sWords / 2 > perPart && slices.length < parts - 1) {
+      slices.push(current.join(' '));
+      current = [];
+      currentWords = 0;
     }
+    current.push(sentence);
+    currentWords += sWords;
   }
-
-  if (currentSliceSentences.length > 0) {
-    slices.push(currentSliceSentences.join(' '));
-  }
-
+  if (current.length > 0) slices.push(current.join(' '));
   return slices;
 }
 
@@ -121,6 +118,8 @@ interface IntermediateParagraph {
   text: string;
   wordCount: number;
   markers: string[];
+  /** True when this piece continues the previous piece of the same source paragraph. */
+  continuation: boolean;
 }
 
 export class SemanticChunker implements Chunker {
@@ -164,21 +163,23 @@ export class SemanticChunker implements Chunker {
       const pWords = countWords(rawP);
       if (pWords > this.config.maxWords) {
         // Split overflow paragraph at sentence boundary
-        const splitParts = splitOverflowParagraph(rawP, this.config.maxWords);
-        for (const part of splitParts) {
+        const splitParts = splitOverflowParagraph(rawP, this.config.maxWords, this.config.targetWords);
+        splitParts.forEach((part, partIdx) => {
           structuredParagraphs.push({
             id: `p_${section.id}_${pCounter++}`,
             text: part,
             wordCount: countWords(part),
             markers: extractReferenceMarkers(part),
+            continuation: partIdx > 0,
           });
-        }
+        });
       } else {
         structuredParagraphs.push({
           id: `p_${section.id}_${pCounter++}`,
           text: rawP,
           wordCount: pWords,
           markers: extractReferenceMarkers(rawP),
+          continuation: false,
         });
       }
     }
@@ -255,28 +256,27 @@ export class SemanticChunker implements Chunker {
       });
     }
 
-    // Now construct RefinementChunkPlan[] with cross-chunk context summaries
+    // Now construct RefinementChunkPlan[] with cross-chunk context
     const plans: RefinementChunkPlan[] = [];
+    const joinParagraphs = (ps: IntermediateParagraph[]) =>
+      ps.map((p, idx) => (idx === 0 ? '' : p.continuation ? ' ' : '\n\n') + p.text).join('');
 
     for (let i = 0; i < rawChunks.length; i++) {
       const chunk = rawChunks[i];
-      const chunkText = chunk.paragraphs.map((p) => p.text).join('\n\n');
+      const chunkText = joinParagraphs(chunk.paragraphs);
       const paragraphIds = chunk.paragraphs.map((p) => p.id);
       const wordCount = countWords(chunkText);
 
-      // Summaries for preceding and following chunk
       let precedingSummary = '';
       if (i > 0) {
-        const prevText = rawChunks[i - 1].paragraphs.map((p) => p.text).join('\n\n');
-        precedingSummary = summarizeAdjacentText(prevText);
+        precedingSummary = summarizeAdjacentText(joinParagraphs(rawChunks[i - 1].paragraphs));
       } else if (manuscriptContext.adjacentSections?.preceding?.content) {
         precedingSummary = summarizeAdjacentText(manuscriptContext.adjacentSections.preceding.content);
       }
 
       let followingSummary = '';
       if (i < rawChunks.length - 1) {
-        const nextText = rawChunks[i + 1].paragraphs.map((p) => p.text).join('\n\n');
-        followingSummary = summarizeAdjacentText(nextText);
+        followingSummary = summarizeAdjacentText(joinParagraphs(rawChunks[i + 1].paragraphs));
       } else if (manuscriptContext.adjacentSections?.following?.content) {
         followingSummary = summarizeAdjacentText(manuscriptContext.adjacentSections.following.content);
       }
@@ -292,15 +292,12 @@ export class SemanticChunker implements Chunker {
         context: {
           manuscriptTitle: manuscriptContext.manuscriptTitle,
           sectionType: section.type,
+          sectionTitle: section.title,
           precedingSectionSummary: precedingSummary || undefined,
           followingSectionSummary: followingSummary || undefined,
-          protectedInventory: {
-            manuscriptId: '',
-            items: [],
-            createdAt: '1970-01-01T00:00:00.000Z',
-          },
         },
         sharedReferenceMarkers: chunk.sharedMarkers,
+        joinBefore: i === 0 ? '' : chunk.paragraphs[0].continuation ? ' ' : '\n\n',
       });
     }
 

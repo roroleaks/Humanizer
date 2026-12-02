@@ -1,97 +1,79 @@
 /**
- * Regex-based Number Preservation Guard.
- * Conforms to Section 5.6 of Prompt 4:
- * Extracts numbers, ranges, percentages, and decimals from original and refined text.
- * Flags missing numbers with `protected_item_touched`.
+ * Number preservation guard.
+ *
+ * Compares the SET of numeric values in the original and the rewrite, in both directions:
+ * - missing: a value from the original no longer appears (e.g. 2019 -> 2021, 5 -> 15)
+ * - added: a value appears that the original never contained (e.g. a fabricated "87%" or "[1]")
+ *
+ * Every numeral is extracted, including years, numbers >= 1000 without separators,
+ * decimals with a leading dot (P = .04) and digits inside identifiers (FY2022, CO2).
+ * Small numbers written as words ("five" <-> "5") are treated as equivalent.
  */
 
 export interface NumberGuardResult {
   passed: boolean;
   missingNumbers: string[];
+  addedNumbers: string[];
 }
 
 export interface NumberGuard {
   check(originalText: string, refinedText: string): NumberGuardResult;
 }
 
-/**
- * Extracts distinct numerical tokens from text:
- * - Decimals and integers: 12, 3.14, 1,000
- * - Percentages: 95%, 4.5%
- * - Ranges: 1.2-3.4, 10–20, 95% CI: 1.2-3.4
- */
+const NUMBER_WORDS: Record<string, string> = {
+  zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9',
+  ten: '10', eleven: '11', twelve: '12', thirteen: '13', fourteen: '14', fifteen: '15', sixteen: '16',
+  seventeen: '17', eighteen: '18', nineteen: '19', twenty: '20', thirty: '30', forty: '40', fifty: '50',
+  hundred: '100', thousand: '1000', first: '1', second: '2', third: '3', fourth: '4', fifth: '5',
+  once: '1', twice: '2', single: '1', double: '2', dozen: '12', half: '0.5',
+};
+
+function normalizeToken(raw: string): string[] {
+  let tok = raw;
+  // Thousands separators: 1,248 / 410,000 / 1,000,000
+  if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(tok)) {
+    tok = tok.replace(/,/g, '');
+  } else if (tok.includes(',')) {
+    // A list such as "4,7" -> two numbers
+    return tok.split(',').filter(Boolean).flatMap(normalizeToken);
+  }
+  if (tok.startsWith('.')) tok = '0' + tok;
+  return [tok];
+}
+
+/** Extracts every numeric value as a normalized string (duplicates removed). */
 export function extractNumbers(text: string): string[] {
   if (!text) return [];
-
-  // Match:
-  // 1. Ranges: e.g. 1.2-3.4 or 10–20%
-  // 2. Percentages / decimals / integers: e.g. 95%, 0.05, 1,200, 42
-  const rangeRegex = /\b\d+(?:\.\d+)?(?:%|‰)?\s*[-–—]\s*\d+(?:\.\d+)?(?:%|‰)?\b/g;
-  const singleRegex = /\b\d{1,3}(?:,\d{3})*(?:\.\d+)?%?\b/g;
-
   const found = new Set<string>();
-
-  const ranges = text.match(rangeRegex);
-  if (ranges) {
-    for (const r of ranges) {
-      found.add(r.trim().replace(/\s+/g, ''));
-    }
+  const matches = text.match(/\.?\d+(?:[.,]\d+)*/g) || [];
+  for (const m of matches) {
+    for (const n of normalizeToken(m)) found.add(n);
   }
-
-  const singles = text.match(singleRegex);
-  if (singles) {
-    for (const s of singles) {
-      found.add(s.trim());
-    }
-  }
-
   return Array.from(found);
+}
+
+function wordNumbers(text: string): Set<string> {
+  const out = new Set<string>();
+  for (const w of text.toLowerCase().match(/[a-z]+/g) || []) {
+    if (NUMBER_WORDS[w]) out.add(NUMBER_WORDS[w]);
+  }
+  return out;
 }
 
 export class RegexNumberGuard implements NumberGuard {
   check(originalText: string, refinedText: string): NumberGuardResult {
-    if (!originalText || !originalText.trim()) {
-      return { passed: true, missingNumbers: [] };
-    }
+    const orig = new Set(extractNumbers(originalText || ''));
+    const ref = new Set(extractNumbers(refinedText || ''));
+    const origWords = wordNumbers(originalText || '');
+    const refWords = wordNumbers(refinedText || '');
 
-    if (!refinedText || !refinedText.trim()) {
-      return { passed: false, missingNumbers: extractNumbers(originalText) };
-    }
-
-    const originalNumbers = extractNumbers(originalText);
-    const refinedNumbers = new Set(extractNumbers(refinedText));
-
-    // Also check normalized inclusion in refined text to avoid minor formatting false positives
-    const normalizedRefined = refinedText.replace(/[–—]/g, '-').replace(/,/g, '');
-
-    const missing: string[] = [];
-
-    for (const num of originalNumbers) {
-      if (refinedNumbers.has(num)) {
-        continue;
-      }
-
-      // Check without commas or with normalized dash
-      const normNum = num.replace(/[–—]/g, '-').replace(/,/g, '');
-      if (normalizedRefined.includes(normNum)) {
-        continue;
-      }
-
-      // If it's a range like "1.2-3.4", check if both parts exist
-      if (normNum.includes('-')) {
-        const parts = normNum.split('-').map((p) => p.trim());
-        const allPartsFound = parts.every((p) => normalizedRefined.includes(p));
-        if (allPartsFound) {
-          continue;
-        }
-      }
-
-      missing.push(num);
-    }
+    const missingNumbers = Array.from(orig).filter((n) => !ref.has(n) && !refWords.has(n));
+    const addedNumbers = Array.from(ref).filter((n) => !orig.has(n) && !origWords.has(n));
 
     return {
-      passed: missing.length === 0,
-      missingNumbers: missing,
+      passed: missingNumbers.length === 0 && addedNumbers.length === 0,
+      missingNumbers,
+      addedNumbers,
     };
   }
 }

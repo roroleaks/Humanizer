@@ -1,6 +1,4 @@
 import mammoth from 'mammoth';
-import fs from 'fs';
-import path from 'path';
 import {
   DocumentSection,
   ParsedDocument,
@@ -9,7 +7,6 @@ import {
 } from '@/contracts/document-section';
 import { classifySectionHeading } from './section-classifier';
 import { detectAndLogPromptInjection } from './security-guard';
-import { getStorageRoot } from '@/lib/storage-path';
 
 export interface DocxParseOptions {
   manuscriptId: string;
@@ -41,21 +38,13 @@ export async function parseDocx(options: DocxParseOptions): Promise<ParsedDocume
     maxPages = parseInt(process.env.SH_MAX_PAGES || '15', 10),
   } = options;
 
-  // 1. Save original binary to local private storage
-  const storagePath = getStorageRoot();
-  const originalsDir = path.resolve(storagePath, 'originals');
-  if (!fs.existsSync(originalsDir)) {
-    fs.mkdirSync(originalsDir, { recursive: true });
-  }
-  const binaryFilePath = path.join(originalsDir, `${manuscriptId}.docx`);
-  fs.writeFileSync(binaryFilePath, buffer);
 
   // 2. Convert DOCX to semantic HTML using mammoth
   const conversionResult = await mammoth.convertToHtml({ buffer });
   const html = conversionResult.value;
 
   const sections: DocumentSection[] = [];
-  let currentTitle = 'Title & Preliminary';
+  let currentTitle = 'Opening text';
   let currentType = classifySectionHeading(currentTitle);
   let currentContentParts: string[] = [];
   let currentTableData: TableData | undefined = undefined;

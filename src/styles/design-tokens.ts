@@ -1,7 +1,6 @@
 /**
- * Scientific Humanizer Design Tokens
- * 
- * Strict academic and clinical visual language tokens.
+ * Humanizer design tokens. All text colours meet WCAG AA (4.5:1) on white and #F8FAFC.
+ *
  * Emphasizes clinical precision, deep navy architectural surfaces,
  * subtle teal interactive accents, and restrained status indicators.
  */
@@ -17,8 +16,8 @@ export const DESIGN_TOKENS = {
     },
     // Interactive & highlight accents
     accent: {
-      tealPrimary: '#13818B',
-      tealHover: '#0E636A',
+      tealPrimary: '#0F6E76',
+      tealHover: '#0B5A61',
       tealLight: '#E6F4F5',
       tealMuted: '#58A3AA',
     },
@@ -33,13 +32,13 @@ export const DESIGN_TOKENS = {
     },
     // Scientific Integrity status colors
     integrity: {
-      pass: '#2E7D32',       // Restrained green for verified consistency
+      pass: '#047857',       // Restrained green for verified consistency
       passBackground: '#E8F5E9',
       passBorder: '#A5D6A7',
-      warning: '#ED6C02',    // Rigorous amber for items needing review
+      warning: '#B45309',    // Rigorous amber for items needing review
       warningBackground: '#FFF4E5',
       warningBorder: '#FFCC80',
-      fail: '#D32F2F',       // Explicit red for detected discrepancies/unsupported changes
+      fail: '#B91C1C',       // Explicit red for detected discrepancies/unsupported changes
       failBackground: '#FFEBEE',
       failBorder: '#EF9A9A',
     },
@@ -47,7 +46,7 @@ export const DESIGN_TOKENS = {
     neutral: {
       textPrimary: '#0F172A',
       textSecondary: '#475569',
-      textMuted: '#6B7280',
+      textMuted: '#4B5563',
       textDisabled: '#94A3B8',
     },
   },

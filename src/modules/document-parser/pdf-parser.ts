@@ -1,14 +1,11 @@
 import { extractText, getMeta } from 'unpdf';
 import Tesseract from 'tesseract.js';
-import fs from 'fs';
-import path from 'path';
 import {
   DocumentSection,
   ParsedDocument,
 } from '@/contracts/document-section';
 import { classifySectionHeading } from './section-classifier';
 import { detectAndLogPromptInjection } from './security-guard';
-import { getStorageRoot } from '@/lib/storage-path';
 
 export interface PdfParseOptions {
   manuscriptId: string;
@@ -25,14 +22,6 @@ export async function parsePdf(options: PdfParseOptions): Promise<ParsedDocument
     maxPages = parseInt(process.env.SH_MAX_PAGES || '15', 10),
   } = options;
 
-  // 1. Save original PDF binary to local private storage
-  const storagePath = getStorageRoot();
-  const originalsDir = path.resolve(storagePath, 'originals');
-  if (!fs.existsSync(originalsDir)) {
-    fs.mkdirSync(originalsDir, { recursive: true });
-  }
-  const binaryFilePath = path.join(originalsDir, `${manuscriptId}.pdf`);
-  fs.writeFileSync(binaryFilePath, buffer);
 
   // 2. Extract metadata and text using unpdf
   // Use freshly sliced ArrayBuffers to prevent detached ArrayBuffer transfer errors in pdfjs
@@ -79,7 +68,7 @@ export async function parsePdf(options: PdfParseOptions): Promise<ParsedDocument
   // 4. Decompose text into sections
   const lines = fullText.split(/\r?\n/).map((l) => l.trim());
   const sections: DocumentSection[] = [];
-  let currentTitle = 'Document Header & Preliminary';
+  let currentTitle = 'Opening text';
   let currentType = classifySectionHeading(currentTitle);
   let currentLines: string[] = [];
   let orderIndex = 0;
@@ -139,7 +128,7 @@ export async function parsePdf(options: PdfParseOptions): Promise<ParsedDocument
     sections.push({
       id: crypto.randomUUID(),
       type: 'unknown',
-      title: 'Full Manuscript Body',
+      title: 'Full text',
       order: 0,
       content: fullText.trim(),
       children: [],
