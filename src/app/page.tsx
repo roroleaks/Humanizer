@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   FileText,
   File,
@@ -61,50 +62,76 @@ export default function DashboardPage() {
       {/* 1. Hero Section */}
       <section className="p-8 md:p-10 rounded-3xl bg-brand-navyDark text-white border border-brand-navyLight/50 shadow-elevated relative overflow-hidden">
         <div className="absolute right-0 top-0 w-96 h-96 bg-teal-accent/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="max-w-3xl space-y-4 relative z-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-teal-accent/20 text-teal-light border border-teal-accent/40">
-            <span className="w-2 h-2 rounded-full bg-teal-accent animate-pulse" aria-hidden="true" />
-            <span>Academic Writing Intelligence Platform</span>
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8 relative z-10">
+          <div className="max-w-3xl space-y-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-teal-accent/20 text-teal-light border border-teal-accent/40">
+              <span className="w-2 h-2 rounded-full bg-teal-accent animate-pulse" aria-hidden="true" />
+              <span>Academic Writing Intelligence Platform</span>
+            </div>
+
+            <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-white leading-tight">
+              Scientific Clarity. Natural Expression. Research Integrity.
+            </h1>
+
+            <p className="text-sm md:text-base text-slate-300 leading-relaxed max-w-2xl">
+              Refine scientific manuscripts into fluent, publication-quality English while preserving every numerical value, clinical finding, statistical qualifier, and citation.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-slate-300">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15">
+                <ShieldCheck className="w-3.5 h-3.5 text-teal-400" />
+                <span>Vancouver & ICMJE Compliant</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15">
+                <Scale className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Deterministic Number Guard</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15">
+                <Download className="w-3.5 h-3.5 text-teal-300" />
+                <span>Publication-Grade DOCX</span>
+              </span>
+            </div>
+
+            <div className="pt-3 flex flex-wrap items-center gap-4">
+              <Link
+                href="/new"
+                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-bold rounded-xl bg-teal-accent text-white hover:bg-teal-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-teal-accent transition-all shadow-md"
+              >
+                <span>Start a New Manuscript</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+
+              <Link
+                href="/help"
+                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold rounded-xl bg-brand-navyLight/60 text-slate-200 hover:text-white hover:bg-brand-navyLight border border-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-accent transition-all"
+              >
+                <span>Explore Documentation</span>
+              </Link>
+            </div>
           </div>
 
-          <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-white leading-tight">
-            Scientific Clarity. Natural Expression. Research Integrity.
-          </h1>
-
-          <p className="text-sm md:text-base text-slate-300 leading-relaxed max-w-2xl">
-            Refine scientific manuscripts into fluent, publication-quality English while preserving every numerical value, clinical finding, statistical qualifier, and citation.
-          </p>
-
-          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-slate-300">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15">
-              <ShieldCheck className="w-3.5 h-3.5 text-teal-400" />
-              <span>Vancouver & ICMJE Compliant</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15">
-              <Scale className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Deterministic Number Guard</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15">
-              <Download className="w-3.5 h-3.5 text-teal-300" />
-              <span>Publication-Grade DOCX</span>
-            </span>
-          </div>
-
-          <div className="pt-3 flex flex-wrap items-center gap-4">
-            <Link
-              href="/new"
-              className="inline-flex items-center gap-2 px-5 py-3 text-sm font-bold rounded-xl bg-teal-accent text-white hover:bg-teal-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-teal-accent transition-all shadow-md"
-            >
-              <span>Start a New Manuscript</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
-
-            <Link
-              href="/help"
-              className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold rounded-xl bg-brand-navyLight/60 text-slate-200 hover:text-white hover:bg-brand-navyLight border border-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-accent transition-all"
-            >
-              <span>Explore Documentation</span>
-            </Link>
+          {/* Scannable App QR Code Card */}
+          <div className="self-start lg:self-center shrink-0">
+            <div className="flex flex-col items-center gap-2.5 p-4 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm shadow-lg">
+              <div className="p-2 bg-white rounded-xl shadow-sm">
+                <Image
+                  src="/qr-code.png"
+                  alt="Scan QR code to open Humanizero at humanizero.vercel.app"
+                  width={136}
+                  height={136}
+                  className="w-32 h-32 sm:w-36 sm:h-36 object-contain"
+                  priority
+                />
+              </div>
+              <div className="text-center space-y-0.5">
+                <p className="text-xs font-bold text-white tracking-wide">
+                  Scan to Open App
+                </p>
+                <p className="text-[11px] font-mono text-teal-300">
+                  humanizero.vercel.app
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
